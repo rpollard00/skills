@@ -13,6 +13,9 @@ The bundle contains one directory per skill under one `reese -> <checkout>/skill
 - OpenCode v2.0.15
   - Discovery evidence: All 53 skills returned by the persistent server's skill API through both `.agents/skills` and native configuration roots; dependency reads resolve
   - Explicit-only evidence: All 46 explicit-only skills return `autoinvoke: false`; the installed prompt-filtering implementation excludes that flag
+- Antigravity 1.5.20 (ACP server)
+  - Discovery evidence: All 59 skills returned as slash commands by `session/new` through per-skill symlinks, in both a `.gemini` profile and a T3 Code profile selected with `--gemini-dir`. Antigravity's built-in `grill-me` command is listed beside ours
+  - Explicit-only evidence: Not tested. Antigravity parses `disable-model-invocation`, but no model prompt was inspected
 
 The OpenCode check does not render a model prompt. Its API result and version-matched source inspection are separate evidence from pi and Codex's rendered-prompt checks.
 

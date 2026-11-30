@@ -11,7 +11,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
-from link_skills import InstallError, apply, plan
+from link_skills import InstallError, antigravity_roots, apply, plan
 from markdown_lists import markdown_files, to_lists
 from validate_skills import frontmatter, local_links, named_skill_dependencies, prose, validate
 
@@ -486,6 +486,68 @@ class InstallerTests(unittest.TestCase):
         subprocess.run([str(REPO / "scripts/link-skills.sh"), "--apply"], env=env,
                        check=True, capture_output=True, timeout=15)
         self.assertTrue(frontmatter(self.home / ".claude/skills/mako/SKILL.md")["disable-model-invocation"])
+
+    def antigravity_profiles(self):
+        profiles = [self.home / ".gemini", self.home / ".t3/userdata/providers/antigravity/profile"]
+        for profile in profiles:
+            (profile / "config").mkdir(parents=True)
+        return [profile / "config/skills" for profile in profiles]
+
+    def test_antigravity_roots_are_existing_profiles(self):
+        self.assertEqual(antigravity_roots(self.home), [])
+        roots = self.antigravity_profiles()
+        (self.home / ".t3/userdata/providers/antigravity/unused").mkdir()
+        self.assertEqual(antigravity_roots(self.home), roots)
+
+    def test_antigravity_profiles_sharing_a_directory_are_linked_once(self):
+        roots = self.antigravity_profiles()
+        roots[0].mkdir()
+        roots[1].symlink_to(roots[0], target_is_directory=True)
+        self.assertEqual(antigravity_roots(self.home), roots[:1])
+
+    def test_antigravity_root_shared_with_another_harness_is_refused_before_mutation(self):
+        claude = self.home / ".claude/skills"
+        root = self.antigravity_profiles()[0]
+        for shared in (self.home / ".agents/skills", claude):
+            shared.mkdir(parents=True)
+            root.symlink_to(shared, target_is_directory=True)
+            with self.assertRaisesRegex(InstallError, "another harness"):
+                plan(self.repo, self.home, self.dest, False, claude, [root])
+            root.unlink()
+        with self.assertRaisesRegex(InstallError, "another harness"):
+            plan(self.repo, self.home, root, False, claude, [root])
+
+    def test_antigravity_gets_per_skill_links_and_rerun_picks_up_new_skills(self):
+        roots = self.antigravity_profiles()
+        apply(*plan(self.repo, self.home, self.dest, False, None, roots))
+        for root in roots:
+            self.assertEqual((root / "sample").readlink(), self.source)
+        self.assertEqual(plan(self.repo, self.home, self.dest, False, None, roots)[3], [])
+        added = make_skill(self.repo / "skills", "added")
+        apply(*plan(self.repo, self.home, self.dest, False, None, roots))
+        for root in roots:
+            self.assertEqual((root / "added").readlink(), added)
+
+    def test_antigravity_foreign_entries_block_before_mutation(self):
+        root = self.antigravity_profiles()[0]
+        root.mkdir()
+        foreign = root / "sample"
+        for create in (lambda: foreign.symlink_to(self.root / "absent"), foreign.mkdir):
+            create()
+            with self.assertRaisesRegex(InstallError, "collide"):
+                plan(self.repo, self.home, self.dest, True, None, [root])
+            self.assertFalse(self.dest.exists())
+            foreign.unlink() if foreign.is_symlink() else foreign.rmdir()
+
+    def test_cli_links_antigravity_and_no_antigravity_skips_it(self):
+        roots = self.antigravity_profiles()
+        command = [str(REPO / "scripts/link-skills.sh"), "--apply", "--no-claude"]
+        env = {**os.environ, "HOME": str(self.home)}
+        subprocess.run([*command, "--no-antigravity"], env=env, check=True, capture_output=True, timeout=15)
+        self.assertFalse(any(root.exists() for root in roots))
+        subprocess.run(command, env=env, check=True, capture_output=True, timeout=15)
+        for root in roots:
+            self.assertEqual((root / "mako").resolve(), REPO / "skills/mako")
 
     def test_cli_preview_does_not_create_destination(self):
         result = subprocess.run(
