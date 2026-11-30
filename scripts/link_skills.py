@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preview or install the skill bundle for pi, Codex, OpenCode 2, and Claude Code."""
+"""Preview or install the skill bundle for pi, Codex, OpenCode 2, Claude Code, and Antigravity."""
 
 import argparse
 import hashlib
@@ -139,7 +139,17 @@ def previous_source(repo, name):
     return repo / "skills" / category / name
 
 
-def plan(repo, home, destination, migrate, claude=None):
+def antigravity_roots(home):
+    profiles = [home / ".gemini", *sorted((home / ".t3/userdata/providers/antigravity").glob("*"))]
+    unique = {}
+    for profile in profiles:
+        if (profile / "config").is_dir():
+            root = profile / "config/skills"
+            unique.setdefault(root.resolve(), root)
+    return list(unique.values())
+
+
+def plan(repo, home, destination, migrate, claude=None, antigravity=()):
     repo = repo.resolve()
     source = repo / "skills"
     errors = validate(source)
@@ -158,7 +168,7 @@ def plan(repo, home, destination, migrate, claude=None):
              home / ".config/opencode/skills"}
     legacy_roots = roots | ({home / ".claude/skills"} if claude is None else set())
     removals = []
-    claude_links = []
+    links = []
     adapter = None
     if claude is not None:
         if claude.resolve().is_relative_to(repo):
@@ -175,38 +185,55 @@ def plan(repo, home, destination, migrate, claude=None):
                 target = candidate.resolve()
                 if target in {directory, previous_source(repo, name)}:
                     removals.append((candidate, target))
-    claude_ok = set()
-    dangling = []
+    owned = set()
+    blocked = []
     if claude is not None:
         for name, directory in sources.items():
             link = claude / name
             target = adapter.root / "skills" / name
             if link.is_symlink() and link.resolve() == target.resolve():
-                claude_ok.add(link)
+                owned.add(link)
                 continue
             if link.is_symlink() and link.resolve() == directory:
-                claude_links.append((link, target, directory))
-                claude_ok.add(link)
+                links.append((link, target, directory))
+                owned.add(link)
                 continue
             if link.is_symlink() and link.resolve() == previous_source(repo, name):
                 removals.append((link, link.resolve()))
             elif os.path.lexists(link) and not link.exists():
-                dangling.append(f"{name}: {link}")
+                blocked.append(f"{name}: {link}")
                 continue
             elif os.path.lexists(link):
                 continue
-            claude_links.append((link, target, None))
+            links.append((link, target, None))
+    other_roots = {root.resolve() for root in roots | ({claude} if claude is not None else set())}
+    for root in antigravity:
+        if root.resolve() in other_roots:
+            raise InstallError(f"Antigravity destination is another harness's skill directory: {root}; "
+                               "use a separate directory or --no-antigravity")
+        if root.resolve().is_relative_to(repo):
+            raise InstallError(f"Antigravity destination resolves inside this repository: {root}")
+        if os.path.lexists(root) and not root.is_dir():
+            raise InstallError(f"Antigravity destination is not a directory: {root}")
+        for name, directory in sources.items():
+            link = root / name
+            if link.is_symlink() and link.resolve() == directory:
+                owned.add(link)
+            elif os.path.lexists(link):
+                blocked.append(f"{name}: {link}")
+            else:
+                links.append((link, directory, None))
     if removals and not migrate:
         paths = "\n".join(str(p) for p, _ in removals)
         raise InstallError(f"repo-owned flat links require --migrate-owned-flat:\n{paths}")
 
-    ignored = {p for p, _ in removals} | claude_ok
+    ignored = {p for p, _ in removals} | owned
     for root in roots:
         installed_bundle = root / "reese"
         if installed_bundle.is_symlink() and installed_bundle.resolve() == source:
             ignored.add(installed_bundle)
-    collisions = list(dangling)
-    scanned = sorted(roots | ({claude} if claude is not None else set()))
+    collisions = list(blocked)
+    scanned = sorted(roots | set(antigravity) | ({claude} if claude is not None else set()))
     for root in scanned:
         for entry in installed_skills(root, ignored):
             try:
@@ -221,10 +248,10 @@ def plan(repo, home, destination, migrate, claude=None):
                 collisions.append(f"{name}: {entry}")
     if collisions:
         raise InstallError("existing skills collide; no copies or foreign links will be replaced:\n" + "\n".join(collisions))
-    return source, bundle, removals, claude_links, adapter
+    return source, bundle, removals, links, adapter
 
 
-def apply(source, bundle, removals, claude_links=(), adapter=None):
+def apply(source, bundle, removals, links=(), adapter=None):
     if adapter is not None:
         adapter.install()
     # Create the bundle before removing old aliases. A failed creation preserves
@@ -238,13 +265,13 @@ def apply(source, bundle, removals, claude_links=(), adapter=None):
         if not path.is_symlink() or path.resolve() != expected:
             raise InstallError(f"flat link changed after preflight; left untouched: {path}")
         path.unlink()
-    for link, target, previous in claude_links:
+    for link, target, previous in links:
         if previous is not None:
             if not link.is_symlink() or link.resolve() != previous:
-                raise InstallError(f"Claude link changed after preflight; left untouched: {link}")
+                raise InstallError(f"skill link changed after preflight; left untouched: {link}")
             link.unlink()
         if os.path.lexists(link):
-            raise InstallError(f"Claude link changed after preflight; left untouched: {link}")
+            raise InstallError(f"skill link changed after preflight; left untouched: {link}")
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(target, target_is_directory=True)
 
@@ -256,22 +283,24 @@ def main():
     parser.add_argument("--migrate-owned-flat", action="store_true", help="remove only flat symlinks pointing to this checkout's skills")
     parser.add_argument("--claude-destination", type=Path, help="Claude Code skills directory; default: ~/.claude/skills")
     parser.add_argument("--no-claude", action="store_true", help="skip per-skill links for Claude Code")
+    parser.add_argument("--no-antigravity", action="store_true", help="skip per-skill links for Antigravity")
     args = parser.parse_args()
     home = Path.home()
     destination = (args.destination or home / ".agents/skills").expanduser().absolute()
     claude = None if args.no_claude else (args.claude_destination or home / ".claude/skills").expanduser().absolute()
+    antigravity = [] if args.no_antigravity else antigravity_roots(home)
     repo = Path(__file__).resolve().parents[1]
     try:
-        source, bundle, removals, claude_links, adapter = plan(repo, home, destination, args.migrate_owned_flat, claude)
+        source, bundle, removals, links, adapter = plan(repo, home, destination, args.migrate_owned_flat, claude, antigravity)
         print(f"Bundle: {bundle} -> {source}")
         for path, expected in removals:
             print(f"Remove owned flat link: {path} -> {expected}")
         if adapter is not None:
             print(f"Claude adapter: {adapter.root} (dependencies callable; Mako explicit-only)")
-        for link, target, previous in claude_links:
-            print(f"Claude link: {link} -> {target}")
+        for link, target, previous in links:
+            print(f"Skill link: {link} -> {target}")
         if args.apply:
-            apply(source, bundle, removals, claude_links, adapter)
+            apply(source, bundle, removals, links, adapter)
             print("Installed. Reload your harness. No harness configuration files were changed.")
         else:
             print("Preview only. Add --apply to install. Project-local and custom skill paths are not audited.")
