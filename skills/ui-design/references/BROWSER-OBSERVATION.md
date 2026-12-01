@@ -115,7 +115,7 @@ Do not pretend that file dimensions, OCR, a DOM tree, or CSS values amount to vi
 
 ## Production verification
 
-Apply the scoped observation matrix to the changed production surface. Include representative long content when sizing or reflow can change. Capture the parent task region and enough surrounding context to judge integration.
+Apply the scoped observation matrix to the changed production surface. Include representative long content when sizing or reflow can change. Capture the parent task region and enough surrounding context to judge integration. For modals and dialogs, exercise loading, step, tab, validation-error, accordion, major content-transition, and tall scrolling states. Verify that modal width, header position, focused inputs, and footer buttons stay stationary, and that any deliberate major resize animates smoothly from a top anchor while honoring reduced motion.
 
 Inspect actual screenshots alongside runtime, semantic, and interaction evidence. Use the checklist below for each affected capture. Source review, clean console output, and screenshot existence do not establish visual correctness.
 
@@ -130,6 +130,8 @@ Look for:
 - fixed controls covering product content
 - missing assets, icon failures, fallback fonts, or unstyled browser defaults
 - awkward wrapping, collapsed spacing, alignment drift, or inconsistent component geometry
+- abrupt modal or dialog width changes, vertical jumps, or moving headers, focused inputs, or footer buttons across loading, tab, step, validation-error, accordion, or content-transition states
+- modals or dialogs that lack a sticky header and sticky footer around a scrollable body within the height cap (default `max-height: 85vh`)
 - incorrect stacking, transparency, shadows, borders, or background seams
 - unreadable contrast and hierarchy failures obvious in the render
 - the wrong route, state, content fixture, or viewport

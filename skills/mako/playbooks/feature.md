@@ -2,7 +2,7 @@
 
 **Own the outcome. Design, build, review, verify.** With capable delegates, stay in the lead and delegate implementation. Otherwise use the direct-execution fallback in [execution](../references/execution.md).
 
-For UI work, read `ui-design` and its applicable references before planning or design. They govern composition, copy, and rendered evidence. Reuse accepted project structure for scoped changes. Do not force an interactive `refine-ui` session or expand the user's scope and authority.
+For UI work, read `ui-design` and its applicable references before planning or design. They govern composition, modal and dialog layout, copy, and rendered evidence. Reuse accepted project structure for scoped changes. Do not force an interactive `refine-ui` session or expand the user's scope and authority.
 
 1. `how` over the affected subsystem.
 2. Use `architect` for design exploration. Reuse a settled design rather than repeat it. The lead obtains the sketch; separate implementers build it when delegation is available.

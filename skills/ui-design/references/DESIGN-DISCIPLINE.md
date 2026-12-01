@@ -85,6 +85,16 @@ For controls and repeated rows, choose geometry deliberately:
 
 Accept the composition only when this content remains readable and actionable, without accidental overflow, clipping, collisions, or lost hierarchy.
 
+#### Modals and dialogs
+
+Keep modal geometry stable across every interaction and state transition. Reuse the project's accepted modal tokens and primitives first. When the project defines no modal scale, apply the defaults that follow:
+
+- **Width:** Choose a fixed width from the project's semantic modal scale, bounded only by narrow viewports. When no scale exists, default to `sm: 400px`, `md: 540px`, and `lg: 720px`. For wider tasks (for example, diffs, media previews, or dense tables), add a named tier such as `xl` or `fullscreen` to the modal primitive. Never use `fit-content`, arbitrary one-off widths, or width changes between ordinary states.
+- **Structure:** Build each modal as a 3-part flex column with a sticky header, scrollable body (`overflow-y: auto`), and sticky footer. Cap total modal height with the project limit, or default to `max-height: 85vh`.
+- **Multi-step, tabbed, and loading states:** Lock a consistent height (or `min-height`) across steps, tabs, and loading states so footer buttons never shift vertically.
+- **Dynamic single-view forms:** Anchor the modal from the top (using the project offset, or default to `10vh` top margin) instead of vertical centering. Validation errors and accordions then expand downward. The header and focused inputs stay in place.
+- **Major content transitions:** When a modal switches to completely different content, animate any necessary resize with an `ease-out` or `ease-in-out` transition. Honor `prefers-reduced-motion`. Keep top anchoring so the header stays stationary while the container resizes downward.
+
 ### 4. Typography
 
 - Is line length comfortable for the reading task?
@@ -132,6 +142,8 @@ For each container, ask what relationship or interaction becomes unclear if it d
 - Is reduced motion respected?
 
 An empty dataset has different recovery options from a filter that matches nothing. Preserve filters or reset controls that can recover results. Remove data-dependent controls and framing that cannot help in the current state. A known zero can still answer a useful question; missing or unavailable data must not masquerade as zero. Keep the explanation near the affected value or recovery action rather than filling the page with repeated warnings.
+
+For modals and dialogs, verify state transitions against [Modals and dialogs](#modals-and-dialogs). Loading, step, tab, validation-error, and accordion changes must keep headers, focused inputs, and footer buttons stationary.
 
 ## Local versus systemic change
 

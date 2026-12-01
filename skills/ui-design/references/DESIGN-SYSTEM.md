@@ -19,7 +19,7 @@ A useful design system provides constrained, visibly distinct choices and rules 
 
 - **Foundations.** Type, spacing, sizing, color, border, radius, depth, opacity, motion, icon, and image systems.
 - **Semantic tokens.** Product meanings such as primary text, raised surface, critical status, or section spacing, separated from raw values.
-- **Primitives.** Reusable controls and small structures that own semantics, accessibility, states, and responsive behavior.
+- **Primitives.** Reusable controls and small structures that own semantics, accessibility, states, and responsive behavior. Shared modal primitives must encode the project's fixed semantic widths (including wider tiers such as `xl` when needed), the 3-part flex layout within the height cap, height locking, top anchoring, and smooth animated resize transitions.
 - **Patterns.** Recurring compositions that encode a product-level task or information relationship.
 - **Reference surfaces.** Rendered contexts proving the system works with realistic content and states.
 

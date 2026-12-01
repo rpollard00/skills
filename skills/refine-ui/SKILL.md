@@ -302,6 +302,7 @@ Check:
 - keyboard and focus behavior
 - contrast
 - loading, empty, error, disabled, hover, and overflow states relevant to the slice
+- for modals and dialogs, layout stability across steps, tabs, loading, validation errors, accordions, major content transitions, and scrolling overflow per [Modals and dialogs](../ui-design/references/DESIGN-DISCIPLINE.md#modals-and-dialogs)
 - unexpected regressions outside the selected scope
 - for an approved promotion, both the original and new consumers across relevant states and viewports
 
