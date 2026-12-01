@@ -6,7 +6,7 @@ An explicit-only shared discipline for UI investigation, planning, implementatio
 
 ## References
 
-- [Design discipline](references/DESIGN-DISCIPLINE.md): task, content, hierarchy, composition, and accessibility.
+- [Design discipline](references/DESIGN-DISCIPLINE.md): task, content, hierarchy, composition, modal layout, and accessibility.
 - [Design system](references/DESIGN-SYSTEM.md): reuse, promotion, and useful design memory under the caller's authority.
 - [Browser observation](references/BROWSER-OBSERVATION.md): runtime evidence, stable captures, image inspection, and capability gaps.
 - [Visual mockups](references/VISUAL-MOCKUPS.md): optional temporary artifacts with required rendered verification when used.

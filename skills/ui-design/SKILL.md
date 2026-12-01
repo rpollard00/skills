@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Shared UI design discipline for scoped investigation, implementation, review, and rendered verification. Load explicitly or as a dependency before UI planning or implementation. Does not activate an interactive workflow or expand authority.
+description: Shared UI design discipline for front-end planning, composition, modal layout, implementation, review, and rendered verification. Load explicitly or as a dependency before UI planning or implementation. Does not activate an interactive workflow or expand authority.
 disable-model-invocation: true
 metadata:
   opencode/autoinvoke: "false"
@@ -21,6 +21,7 @@ Reuse accepted project intent and executable constraints. Report out-of-scope de
 ## Core discipline
 
 - For every visible addition or change, [compose from the task](references/DESIGN-DISCIPLINE.md#compose-from-the-task) within the authorized scope. Inspect the parent task region before choosing placement or components.
+- For modals and dialogs, follow [Modals and dialogs](references/DESIGN-DISCIPLINE.md#modals-and-dialogs): reuse the project's semantic width scale (default `sm: 400px`, `md: 540px`, `lg: 720px`) and a 3-part flex column within its height cap (default `max-height: 85vh`). Lock height across steps, tabs, and loading states, anchor dynamic forms from the top, and smoothly animate major content resizes with top anchoring.
 - Use [User task and content](references/DESIGN-DISCIPLINE.md#1-user-task-and-content) for text and data, and [States](references/DESIGN-DISCIPLINE.md#8-states-responsiveness-and-motion) for recovery and unavailable data.
 - Match containers, navigation, expression, and density to the product. Cards, sidebars, brand voice, and rich imagery are valid choices.
 - Apply `writing` to all user-visible strings, including code and localization. Factual text uses `simple-technical-english`. Persuasive or brand prose uses `unslop`.

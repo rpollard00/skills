@@ -147,6 +147,7 @@ The code can be disposable, but the visual evidence must be trustworthy.
 - Let layouts reflow instead of scaling a desktop canvas down.
 - Verify that alternatives work at the selected viewports.
 - Surface relevant overflow and long-content behavior.
+- Follow [Modals and dialogs](DESIGN-DISCIPLINE.md#modals-and-dialogs) in modal or dialog mockups, and verify step, tab, loading, validation-error, major content-transition, and overflow states.
 - Keep JavaScript limited to alternative and state switching.
 - Do not add persistence, analytics, tests, error infrastructure, or production abstractions.
 
