@@ -1,34 +1,28 @@
 ### Eval
 
-**You own the experiment design. Plan, blind, run, synthesize.**
+**Compare a variant with an unchanged baseline.** Use checks that can change the decision.
 
 **Non-negotiables for blinding:**
 
-- Hide evaluation orchestration, variant assignments, judge instructions, and the private scoring rubric from candidates. Remove revealing labels from orchestration-created paths, files, and prompt framing. Genuine task, project, and skill content can contain words such as `eval`, `test`, `benchmark`, or `arena`. Do not rename project tests or alter supplied skills to satisfy a word ban.
-- The candidate prompt looks like an organic user request. State the goal, not the meta.
-- No chain-eliciting cues. Don't ask the candidate to list which skills, principles, or files they applied. Ask for design notes generally and grade chain-following from code shape, not self-report.
-- Sanitize orchestration-created directory and slug names. Use project-shaped names a user might pick. Preserve names that belong to the actual project or skill variant.
-- Don't tell the candidate other candidates exist.
-- The judge can know it's judging but sees outputs by sanitized label only, never by model name.
-- Comparing two variants: one judge scores both sets in a single pass on one scale, blind to which set each came from.
+- Hide the orchestration, assignments, evaluation-only checks, and private rubric from candidates. Use neutral names for orchestration-created paths and files. Keep genuine project and skill content, including ordinary project tests.
+- Use organic prompts. State the task, not the comparison. Do not ask candidates to name the instructions they followed. Do not reveal other candidates.
+- Give the judge neutral labels. Hide the arm, model, and candidate identity. Use the same rubric and scale for both arms.
 
 **Steps:**
 
-1. **Frame.** State what variant is under test and what behavior counts as success. Write the rubric (3-6 concrete criteria) for the judge only. Hold it back from candidates.
+1. **Frame.** State the change and the behavior that counts as success. Before confirmatory trials, freeze the decision contract:
 
-   Before confirmatory trials, freeze the decision contract:
+   - Pin the baseline and variant. Assign both arms the same tasks and models. Freeze repetitions and the uncertainty method. Define how to score failures and handle invalid or missing evidence. If the change could trigger on unrelated work, include a task that must not trigger it.
+   - Define deterministic behavioral checks first. Use artifacts or observable effects, not self-report. If those checks cannot score an important criterion, write a short rubric for that criterion. Keep evaluation-only checks and the rubric private.
+   - Name the required gain and unacceptable regressions. Use [Hillclimb's measurement validity](hillclimb.md#measurement-validity) for fair conditions, completed work, sample counts, variability, and end-to-end relevance.
+   - Set a resource budget for candidates, judging, and verification. Declare a stopping rule within that budget. Allow an inconclusive outcome.
 
-   - Name the evidence that changes the promotion decision, including required gains and unacceptable regressions.
-   - Predeclare representative tasks and repetitions, uncertainty handling, and the rubric. Reuse [Hillclimb's measurement validity](hillclimb.md#measurement-validity) for completed work, fair conditions, sample counts, variability, and end-to-end relevance.
-   - Set a resource budget for candidates, judging, and verification. Declare a stopping rule within that budget. Permit an inconclusive outcome when the evidence cannot support a promotion decision.
+   A bounded pilot can refine the design or expose a check that cannot distinguish good and bad output. Label pilot evidence exploratory and do not pool it with confirmation. If the frozen contract changes, restart confirmation within the remaining budget. Keep earlier results separate as exploratory evidence.
 
-   A pilot with a declared resource limit can refine the design before this freeze. Label pilot evidence as exploratory and exclude it from confirmatory evidence. If the frozen contract changes later, label prior trials exploratory and restart confirmation within the remaining budget.
+2. **Set up each pair.** Use separate, neutral workspaces. Give both arms the same organic prompt for the task. Match the starting state, tools, model configuration, and per-run limits. Change only the treatment. Keep each workspace from exposing the other arm or its results.
+3. **Run the assigned trials.** Use [execution](../references/execution.md#agent-and-model-routing) and the [arena candidate contract](../../arena/SKILL.md#phase-b-fan-out). Use fresh candidate contexts for repetitions. Record each assignment and outcome in a private manifest keyed by task, model, repetition, and arm. If routing or isolation cannot meet the design, record the mismatch. Do not silently substitute a runner or model.
+4. **Verify exposure and isolation.** Read only the documented candidate transcript or export from this run. If this is a skill evaluation, compare the files the candidate read with its output. For other treatments, use evidence appropriate to the change. Report non-adherence, cross-arm contamination, and unavailable evidence separately. Mark exposure or isolation unverified where the evidence is absent. Never substitute candidate claims for evidence. Apply the frozen evidence rules before scoring. Keep invalid assignments in the report.
+5. **Score the evidence.** Run the deterministic checks first. Record the result of each check. If the checks settle the decision, skip the judge. If a remaining criterion can change the decision, use one fresh read-only judge under the [arena judge contract](../../arena/SKILL.md#phase-c-cross-judge). Use the same judge for both arms. For pairwise comparisons, balance which arm appears first across pairs. Remove evaluation-only metadata from the judge's copies without changing the behavioral evidence. Give the judge the neutral artifacts and the rubric for the unresolved criteria. Do not let the judge override deterministic results. Report unavailable independence or unmet explicit multi-model requirements.
+6. **Synthesize.** Read every available output. Reconcile conflicts with the checks or judge against the frozen criteria. Report successes out of all assignments in each arm before any narrower analysis. Include unstarted runs, failures, timeouts, and missing or invalid evidence. Keep missing outcomes distinct from observed failures. Report paired effects and variability by task and model. Report measurable pairs out of all assigned pairs. State how missing outcomes limit the result. If the evidence cannot support a decision at the stopping point, report the result as inconclusive. Do not treat it as equivalence or a promotion.
 
-2. **Set up sanitized environments.** Per-candidate working dir with the variant in place. Plant any context an organic task would have: a project skeleton, the skills the candidate would naturally read.
-3. **Author one organic prompt.** What a user would type. No leakage of what's being measured.
-4. **Spawn N isolated candidates** through [execution](../references/execution.md) and arena's candidate contract. Apply [execution's routing contract](../references/execution.md#agent-and-model-routing) to candidates and the judge. Each works in its own sanitized directory with the same organic prompt.
-5. **Spawn one fresh blinded judge** per arena's judge contract, preserving configured judge routing. Judge sees outputs by sanitized label and rubric, never model identity. Record unavailable independence or unmet explicit multi-model requirements.
-6. **Verify the chain from transcripts, not self-report.** Read only the candidate's documented transcript or export from this run. Do not search unrelated sessions. If transcript evidence is unavailable, mark chain-following unverified. Look at which files each candidate actually opened. Grade chain-following from the files it really read plus the shape of the code, never from the candidate's own claims.
-7. **Read every candidate output yourself** end to end. Compare to the judge's verdict. Disagreement means a model is biased or the rubric is ambiguous. Synthesize against the frozen criteria. Report attempted and completed repetitions, failures, uncertainty, and resource use. If the evidence remains inconclusive within the budget, report it as inconclusive. Do not treat it as proof of equivalence or promotion.
-
-**Reply:** variant under test, frozen decision criteria and rubric, workload and repetitions, uncertainty, resource budget and use, per-candidate notes, judge's verdict, your synthesis, and a promotion, rejection, or inconclusive recommendation. Distinguish exploratory evidence from confirmatory results.
+**Reply:** Baseline and variant, frozen criteria, checks and any rubric, all-assigned counts by arm, paired results and uncertainty, evidence gaps, resource budget and use, and the promotion, rejection, or inconclusive recommendation. Give the judge's result only if run. Separate exploratory and confirmatory results.

@@ -127,3 +127,7 @@ This selective adaptation follows pstack's [October 27 adversarial review change
 `interrogate` now requires adversaries to run probes against real behavior and the lead to reproduce each retained finding independently. Plans and designs use prototypes or probes. Source-only speculation, style judgments, and structural preferences no longer become findings. Unavailable execution becomes a coverage gap, not a pass.
 
 The adaptation preserves configured model routing, explicit invocation, isolation, source snapshots, and rendered UI evidence. It does not import Cursor agent names or arena's candidate-selection stages. Review does not authorize repairs, production probes, or changes to shared user state. Other Mako verification gates remain unchanged.
+
+## Paired Eval adaptation (December 2026)
+
+Mako's [Eval playbook](../skills/mako/playbooks/eval.md) adapts paired comparisons, deterministic scoring, and all-assigned reporting from [Pstack Eval at `eae858f3b0c8f6feb1cc2b37095d13133261fc58`](https://github.com/cursor/plugins/blob/eae858f3b0c8f6feb1cc2b37095d13133261fc58/pstack/skills/poteto-mode/playbooks/eval.md). It keeps Mako's routing, budget, and stopping rules. It does not import fixed repetition counts, a word ban, or Cursor-specific model and transcript paths.
