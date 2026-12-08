@@ -18,7 +18,7 @@ When you catch yourself writing the same instruction a second time:
 2. If yes, encode it within authorized scope. Verify that the mechanism enforces the requirement before removing redundant instructions.
 3. If no (requires judgment), make the instruction more prominent and add an example of the failure mode
 
-**Pick the strongest mechanism.** When more than one mechanism would work, choose the strongest the situation allows (an unrepresentable state that cannot compile, then a lint or banned API that fails CI, then a canonical helper, then a runtime check), because agents copy whatever the surrounding code already does and a weaker guard becomes the next template.
+**Pick the strongest mechanism.** When more than one mechanism would work, choose the strongest the situation allows (an unrepresentable state that cannot compile, then a lint or banned API that fails CI, then a canonical helper, then a runtime check), because agents copy whatever the surrounding code already does and a weaker guard becomes the next template. When selecting or implementing a concrete guardrail across languages (C#/.NET/Blazor, TypeScript/JavaScript, Python, Go, Rust, or cross-language tools), read [enforcement mechanisms](references/mechanisms.md).
 
 **Corollary:** Prefer verified structural enforcement over repeated guidance. Keep the instruction when the replacement does not enforce every required case.
 

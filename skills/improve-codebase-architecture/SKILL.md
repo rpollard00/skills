@@ -1,6 +1,6 @@
 ---
 name: improve-codebase-architecture
-description: Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick.
+description: Scan a codebase for hacks, workarounds, and structural smells, gather evidence for missing abstractions, and design deep modules with structural guardrails.
 disable-model-invocation: true
 metadata:
   opencode/autoinvoke: "false"
@@ -8,66 +8,82 @@ metadata:
 
 # Improve Codebase Architecture
 
-Surface architectural friction and propose **deepening opportunities**: refactors that turn shallow modules into deep ones. The aim is testability and AI-navigability.
+Find accumulated hacks, competing conventions, bloated interfaces, and shallow modules. Then design deep abstractions backed by codebase evidence. The goal is to remove bad precedents so future humans and agents build on clear modules instead of copying workarounds.
 
-This command is _informed_ by the project's domain model and built on a shared design vocabulary:
+## Authority, autonomy, and vocabulary
 
-- Read and apply `codebase-design` for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion, and don't drift into "component," "service," "API," or "boundary."
-- The domain language in `CONTEXT.md` gives names to good seams; ADRs in `docs/adr/` record decisions this command should not re-litigate.
+Apply `principle-never-block-on-the-human` throughout this workflow. Do not invent intermediate checkpoints, pause between discovery and design, or stop with half-finished analysis.
+
+This workflow has at most one pause before production edits so the user can prioritize the proposed work. If the user's request already authorizes implementation, continue directly from design into implementation without pausing. Once implementation starts, finish the full migration wave, delete the legacy path, install the structural guardrail, and prove behavior without extra sign-off pauses.
+
+Read and apply `codebase-design` for the architecture vocabulary (**module**, **interface**, **implementation**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles. Use those terms consistently. Do not substitute "component", "service", "unit", or "boundary".
+
+Read `CONTEXT.md` and relevant ADRs in `docs/adr/` before you explore. Read [execution](../mako/references/execution.md) before you delegate.
 
 ## Process
 
-### 1. Explore
+Run Pass 0, Pass 1, and Pass 2 in one continuous run. Do not stop after Pass 0 or Pass 1 to ask which cluster to investigate.
 
-**Scope before you scan.** Prioritize observed architectural friction, not recent changes.
+### Pass 0. Build the structural atlas
 
-- If the user named a module, subsystem, fault, or pain point, investigate it directly.
-- Otherwise, sample the codebase for costly coordination, shallow interfaces, leaked knowledge, and hard-to-test behavior. Use history when it helps explain friction, not as a recency ranking.
+1. Run [the structural atlas script](scripts/build-atlas.py) on the target repository before you spawn investigators:
 
-Read the project's domain glossary (`CONTEXT.md`) and any ADRs in the area you're touching first.
+```bash
+python3 scripts/build-atlas.py <repo-root> [--scope <subdir>] --cache
+```
 
-Read [execution](../mako/references/execution.md) before delegating. Then use a read-only explorer to walk the codebase. Don't follow rigid heuristics; explore organically and note where you experience friction:
+2. Keep the target repository clean. The script is read-only and stores optional cache files only in the user cache directory outside the repository.
+3. If the repository already has a fast native graph analyzer installed (such as `knip` or `dependency-cruiser`), collect its compact summary as extra Pass 0 input. Do not install new packages into the target repository.
+4. Give every Pass 1 investigator the Pass 0 atlas so each lens starts on real cycles, contagion hubs, hotfix zones, co-change pairs, and detected guardrail tools rather than scanning blindly.
 
-- Where does understanding one concept require bouncing between many small modules?
-- Where are modules **shallow**, with an interface nearly as complex as the implementation?
-- Where have pure functions been extracted just for testability, but the real bugs hide in how they're called (no **locality**)?
-- Where do tightly-coupled modules leak across their seams?
-- Which parts of the codebase are untested, or hard to test through their current interface?
+### Pass 1. Discover smells and build evidence clusters
 
-Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want.
+1. Scope the scan before you start. Prioritize observed friction and agent-copy risk, not recent commit dates.
+2. Spawn four parallel read-only investigators with the Pass 0 atlas and the briefs in [smell lenses](references/smell-lenses.md). Assign one lens to each investigator: workaround and patch archaeology, precedent drift and bypassed abstractions, scattered domain rules, and shallowness, bloat, and compatibility scar tissue.
+3. If delegation is unavailable or prohibited, run the four lenses sequentially and report the fallback.
+4. Synthesize investigator hits into root-cause clusters with the rules in [evidence dossier](references/evidence-dossier.md).
+5. Apply `principle-subtract-before-you-add` and the deletion test from `codebase-design`. Drop every candidate that adds indirection without deleting hacks, duplicate paths, or scattered branches.
+6. Rank surviving clusters by evidence weight and agent-contagion risk. Select the Top recommendation (or the user's named target) and continue directly to Pass 2.
 
-### 2. Present candidates as an HTML report
+Record these items for every ranked cluster:
 
-Write a self-contained HTML file to the OS temp directory so nothing lands in the repo. Resolve the temp dir from `$TMPDIR`, falling back to `/tmp` (or `%TEMP%` on Windows), and write to `<tmpdir>/architecture-review-<timestamp>.html` so each run gets a fresh file. Open it for the user (`xdg-open <path>` on Linux, `open <path>` on macOS, `start <path>` on Windows) and tell them the absolute path.
+- Involved files and domain concepts from `CONTEXT.md`
+- Evidence counts (call sites, hotfix commits, competing variants, or escape hatches)
+- Agent-contagion rating (`High`, `Medium`, or `Low`)
+- Rough target module shape and hacks deleted
+- Proposed structural guardrail matched to the repository's detected toolchain
+- Recommendation strength (`Strong`, `Worth exploring`, or `Speculative`)
+- ADR conflict callout when friction justifies revisiting an existing ADR.
 
-The report uses **Tailwind via CDN** for layout and styling, and **Mermaid via CDN** for diagrams where a graph/flow/sequence reliably communicates the structure. Mix Mermaid with hand-crafted CSS/SVG visuals: use Mermaid when relationships are graph-shaped (call graphs, dependencies, sequences), and hand-built divs/SVG when you want something more editorial (mass diagrams, cross-sections, collapse animations). Each candidate gets a **before/after visualisation**. Be visual.
+### Pass 2. Triage evidence and derive the abstraction
 
-For each candidate, render a card with:
+Run Pass 2 immediately on the Top recommendation (or the user's named target) before you report back. If the user later redirects to a different ranked cluster, run Pass 2 on that cluster in one continuous run.
 
-- **Files**: which files/modules are involved
-- **Problem**: why the current architecture is causing friction
-- **Solution**: plain English description of what would change
-- **Benefits**: explained in terms of locality and leverage, and how tests would improve
-- **Before / After diagram**: side-by-side, custom-drawn, illustrating the shallowness and the deepening
-- **Recommendation strength**: one of `Strong`, `Worth exploring`, `Speculative`, rendered as a badge
+1. Run `why` on the defensive lines, retries, guards, and workarounds inside the selected cluster.
+2. Sort every finding into the three buckets in [evidence dossier](references/evidence-dossier.md): real constraints to absorb behind the interface, accidental hacks to delete, and unresolved product ambiguity.
+3. For ambiguities that have a reasonable default, choose the default, record the assumption in the dossier, and keep moving. Flag an unresolved product question only when it materially changes behavior and has no reasonable default.
+4. Run `architect` in sketch-only mode with the evidence dossier and the Design It Twice constraints from `codebase-design`. Do not launch a second competing design round outside `architect`.
+5. Make sure that the synthesized design passes all five abstraction gates and the completion bans in [evidence dossier](references/evidence-dossier.md).
+6. Present the full ranked cluster map and the finished Pass 2 design package together with native harness capabilities. Use concise prose, code snippets, and native diagrams. Do not generate temporary HTML files or launch external browsers unless the user requests an HTML file.
 
-End the report with a **Top recommendation** section: which candidate you'd tackle first and why.
+Every Pass 2 design must satisfy these five gates:
 
-**Use CONTEXT.md vocabulary for the domain, and the `/codebase-design` vocabulary for the architecture.** If `CONTEXT.md` defines "Order," talk about "the Order intake module," not "the FooBarHandler," and not "the Order service."
+- Real call-site fit across three or more messy existing callers with no placeholder ellipses
+- Deletion ledger naming every hack, wrapper, and variant removed
+- Complete caller migration or legacy quarantine plan per `principle-migrate-callers-then-delete-legacy-apis`
+- Concrete structural guardrail grounded in the repository's real toolchain per `principle-encode-lessons-in-structure`
+- Interface testability and dependency category per `codebase-design`.
 
-**ADR conflicts**: if a candidate contradicts an existing ADR, only surface it when the friction is real enough to warrant revisiting the ADR. Mark it clearly in the card (e.g. a warning callout: _"contradicts ADR-0007, but worth reopening because…"_). Don't list every theoretical refactor an ADR forbids.
+### Prioritization gate and execution handoff
 
-See [HTML-REPORT.md](HTML-REPORT.md) for the full HTML scaffold, diagram patterns, and styling guidance.
+If the user asked for an audit or proposals without authorizing code edits, stop once here so the user can approve the Top proposal or redirect to another cluster.
 
-Do NOT propose interfaces yet. After the file is written, ask the user: "Which of these would you like to explore?"
+If the user authorized implementation up front or approves a proposal, hand off immediately to [Refactoring](../mako/playbooks/refactoring.md) with the evidence dossier, synthesized sketch, caller migration plan, and structural guardrail. Complete the full refactor wave, including caller migration, legacy deletion, guardrail installation, and verification, without pausing for intermediate approvals. Do not migrate a small slice and punt the remaining callers to a follow-up PR without an enforced quarantine rule.
 
-### 3. Grilling loop
+### Opt-in grilling
 
-Once the user picks a candidate, read and apply `grilling` to walk the decision tree with them: constraints, dependencies, the shape of the deepened module, what sits behind the seam, what tests survive.
+Only run `grilling` when the user explicitly asks for an interactive interview or when the codebase is too early-stage to supply call-site evidence. In that case, walk the decision tree before you sketch the interface.
 
-Side effects happen inline as decisions crystallize; read and apply `domain-modeling` to keep the domain model current as you go:
+### Domain model updates
 
-- **Naming a deepened module after a concept not in `CONTEXT.md`?** Add the term to `CONTEXT.md`. Create the file lazily if it doesn't exist.
-- **Sharpening a fuzzy term during the conversation?** Update `CONTEXT.md` right there.
-- **User rejects the candidate with a load-bearing reason?** Offer an ADR, framed as: _"Want me to record this as an ADR so future architecture reviews don't re-suggest it?"_ Only offer when the reason would actually be needed by a future explorer to avoid re-suggesting the same thing; skip ephemeral reasons ("not worth it right now") and self-evident ones.
-- **Want to explore alternative interfaces for the deepened module?** Use `architect` in sketch-only mode with the Design It Twice constraints from codebase-design. Preserve the user's candidate selection and shared-understanding gates.
+When a new domain concept, sharpened definition, or hard-to-reverse decision settles, apply `domain-modeling` to update `CONTEXT.md` or offer an ADR. Offer an ADR only when the decision is hard to reverse, surprising without context, and the result of a real trade-off.
