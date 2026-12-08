@@ -39,7 +39,7 @@ Use the skill-name lookup and path fallback in [execution](references/execution.
 - Investigate historical rationale: Investigation with `why`
 - Explain code or a change at the user's pace: `teach`
 - Shape a decision with documented grilling: `grill-me`
-- Find or investigate architectural friction: `improve-codebase-architecture`
+- Find architectural friction or missing subsystems: `improve-codebase-architecture`
 - Design a module or interface: `architect` with `codebase-design`
 - Build new or changed behavior: [Feature](playbooks/feature.md)
 - Reproduce and fix a defect: `bug-fix`
@@ -88,6 +88,7 @@ Read a dependency before the action it governs. Reuse instructions already prese
 - Need partitioned coverage or a declared race: `swarm`
 - Contested design before delivery: `interrogate`
 - Read or edit TypeScript: `typescript-best-practices`
+- Read or edit C#, .NET, or Blazor, or configure .NET guardrails: `csharp-best-practices`
 - Produce prose: Existing `writing` guidance
 - Before a code-change commit: Run `deslop` within the task's scope
 - Before code review: Run `no-comments`, which spawns Comment Sicko

@@ -23,6 +23,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import NamedTuple
 
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
+
 
 class RepoFiles(NamedTuple):
     sources: list[Path]
@@ -30,6 +35,7 @@ class RepoFiles(NamedTuple):
     props_files: list[Path]
     tsconfigs: list[Path]
     guardrails: list[Path]
+    manifests: list[Path]
 
 
 class CSharpFacts(NamedTuple):
@@ -138,6 +144,10 @@ CS_CTOR_RE = re.compile(
     r"(?:public|internal|protected)\s+(?:[A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]+)\)\s*(?::\s*(?:base|this)\b|\{|=>)",
     re.MULTILINE | re.DOTALL,
 )
+CS_PRIMARY_CTOR_RE = re.compile(
+    r"\b(?:class|record|struct)\s+[A-Za-z_][A-Za-z0-9_]*(?:<[^>]+>)?\s*\(([^)]+)\)\s*(?::|\{|;)",
+    re.MULTILINE | re.DOTALL,
+)
 CS_METHOD_SIG_RE = re.compile(
     r"(?:public|internal|protected|private)\s+(?:static\s+|async\s+|virtual\s+|override\s+)*"
     r"[A-Za-z0-9_<>,?.\[\]\s]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]+)\)",
@@ -232,6 +242,226 @@ GUARDRAIL_FILENAMES = {
 
 ESLINT_PREFIXES = ("eslint.config.", ".eslintrc")
 
+MANIFEST_FILENAMES = {
+    "directory.packages.props",
+    "package.json",
+    "pyproject.toml",
+    "go.mod",
+    "cargo.toml",
+}
+
+INFRA_CAPABILITIES: dict[str, tuple[str, ...]] = {
+    "persistence_orm": (
+        "entityframeworkcore",
+        "dapper",
+        "npgsql",
+        "prisma",
+        "drizzle-orm",
+        "typeorm",
+        "sequelize",
+        "mongoose",
+        "sqlalchemy",
+        "django",
+        "gorm",
+        "sqlx",
+        "diesel",
+        "pg",
+        "psycopg",
+        "psycopg2",
+    ),
+    "messaging_or_events": (
+        "masstransit",
+        "wolverine",
+        "wolverinefx",
+        "nservicebus",
+        "rebus",
+        "dotnetcore.cap",
+        "mediatr",
+        "azure.messaging.servicebus",
+        "rabbitmq",
+        "kafka",
+        "bullmq",
+        "amqplib",
+        "kafkajs",
+        "@aws-sdk/client-sqs",
+        "nats",
+        "celery",
+        "kombu",
+        "pika",
+        "sarama",
+        "rdkafka",
+    ),
+    "background_jobs_or_workflows": (
+        "hangfire",
+        "quartz",
+        "coravel",
+        "temporal",
+        "temporalio",
+        "bull",
+        "bullmq",
+        "agenda",
+        "inngest",
+        "@trigger.dev",
+        "node-cron",
+        "apscheduler",
+        "dramatiq",
+        "rq",
+        "asynq",
+        "riverqueue",
+    ),
+    "resilience": (
+        "polly",
+        "microsoft.extensions.http.resilience",
+        "cockatiel",
+        "p-retry",
+        "async-retry",
+        "tenacity",
+        "backoff",
+        "opossum",
+    ),
+    "validation": (
+        "fluentvalidation",
+        "zod",
+        "valibot",
+        "yup",
+        "joi",
+        "pydantic",
+        "class-validator",
+    ),
+    "caching": (
+        "stackexchange.redis",
+        "microsoft.extensions.caching",
+        "fusioncache",
+        "ziggycreatures.caching.fusion",
+        "ioredis",
+        "redis",
+        "lru-cache",
+    ),
+}
+
+INFRA_CAPABILITY_REGEXES: dict[str, tuple[re.Pattern[str], ...]] = {
+    bucket: tuple(
+        re.compile(r"(?:^|[@./_-])" + re.escape(pat) + r"(?:$|[./_-])")
+        for pat in patterns
+    )
+    for bucket, patterns in INFRA_CAPABILITIES.items()
+}
+
+PEP508_NAME_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+GOMOD_REQUIRE_BLOCK_RE = re.compile(r"\brequire\s*\((.*?)\)", re.DOTALL)
+GOMOD_REQUIRE_LINE_RE = re.compile(r'^\s*"?([^\s"()]+)"?\s+v[^\s]*', re.MULTILINE)
+GOMOD_REQUIRE_SINGLE_RE = re.compile(r'^\s*require\s+"?([^\s"()]+)"?\s+v[^\s]*', re.MULTILINE)
+TOML_SECTION_RE = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+TOML_KEY_RE = re.compile(r'^\s*"?([A-Za-z0-9][A-Za-z0-9._-]*)"?\s*=')
+PYPROJECT_DEPS_BLOCK_RE = re.compile(r"\bdependencies\s*=\s*\[(.*?)\]", re.DOTALL)
+QUOTED_STR_RE = re.compile(r"""['"]([^'"]+)['"]""")
+
+STRIP_CS_GO_RS_RE = re.compile(
+    r'"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*',
+    re.DOTALL,
+)
+STRIP_JS_TS_RE = re.compile(
+    r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\])*`|/\*.*?\*/|//[^\n]*',
+    re.DOTALL,
+)
+STRIP_BLAZOR_RE = re.compile(
+    r'"(?:\\.|[^"\\\n])*"|@\*.*?\*@|<!--.*?-->|/\*.*?\*/|//[^\n]*',
+    re.DOTALL,
+)
+STRIP_PY_RE = re.compile(
+    r'"""(?:\\.|[^\\])*?"""|\'\'\'(?:\\.|[^\\])*?\'\'\'|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|#[^\n]*',
+    re.DOTALL,
+)
+
+ENTRY_POINT_CATEGORIES = (
+    "http_api",
+    "background_worker",
+    "ui_page",
+    "message_consumer",
+)
+
+HTTP_API_PATTERNS: dict[str, re.Pattern[str]] = {
+    "csharp": re.compile(
+        r"\[ApiController\]|\bControllerBase\b|\bMap(?:Get|Post|Put|Delete|Patch)\s*\("
+    ),
+    "typescript": re.compile(r"\b(?:app|router)\.(?:get|post|put|patch|delete)\s*\("),
+    "javascript": re.compile(r"\b(?:app|router)\.(?:get|post|put|patch|delete)\s*\("),
+    "python": re.compile(
+        r"@(?:app|router)\.(?:route|get|post|put|patch|delete)\s*\(|\bAPIView\b"
+    ),
+    "go": re.compile(r"\bhttp\.HandleFunc\s*\(|\.(?:GET|POST|PUT|DELETE|PATCH)\s*\("),
+    "rust": re.compile(r"#\[(?:get|post|put|delete|patch)\s*\(|\.route\s*\("),
+}
+HTTP_ROUTE_FILENAMES = {"route.ts", "route.js"}
+UI_PAGE_FILENAMES = {"page.tsx", "page.jsx", "+page.svelte"}
+BLAZOR_PAGE_RE = re.compile(r"(?m)^\s*@page\b")
+BACKGROUND_WORKER_RE = re.compile(
+    r"\bBackgroundService\b|\bIHostedService\b|\bIJob\b|\bcron\.schedule\s*\(|@celery\b|@shared_task\b|\bnew\s+Worker\s*\("
+)
+MESSAGE_CONSUMER_RE = re.compile(
+    r"\b(?:IConsumer|IRequestHandler|INotificationHandler|IMessageHandler)\s*<|\.(?:subscribe|consume)\s*\("
+)
+
+PERSISTENCE_WRITE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("SaveChanges", re.compile(r"\bSaveChanges\w*")),
+    ("ExecuteAsync", re.compile(r"\bExecuteAsync\b")),
+    ("ExecuteNonQuery", re.compile(r"\bExecuteNonQuery\w*")),
+    ("BeginTransaction", re.compile(r"\bBeginTransaction\w*")),
+    ("$transaction", re.compile(r"\$transaction\b")),
+    ("INSERT INTO", re.compile(r"\bINSERT\s+INTO\b", re.IGNORECASE)),
+    ("UPDATE ... SET", re.compile(r"\bUPDATE\s+\w+\s+SET\b", re.IGNORECASE)),
+)
+PERSISTENCE_ORM_WRITE_RE = re.compile(
+    r"\b(?:db|tx|trx|prisma|drizzle|knex|repo\w*|store|session|context|em|entityManager|collection|model|table)"
+    r"(?:\.\w+){0,2}\.(insert|update|delete|create|upsert)\s*\(",
+    re.IGNORECASE,
+)
+
+EXTERNAL_IO_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("HttpClient", re.compile(r"\bHttpClient\b")),
+    ("PostAsJsonAsync", re.compile(r"\bPostAsJsonAsync\b")),
+    ("SendEmail", re.compile(r"\bSendEmail\w*")),
+    ("SmtpClient", re.compile(r"\bSmtpClient\b")),
+    ("PublishAsync", re.compile(r"\bPublishAsync\b")),
+    (".Publish(", re.compile(r"\.Publish\s*\(")),
+    ("fetch(", re.compile(r"\bfetch\s*\(")),
+    ("axios.", re.compile(r"\baxios\.")),
+    ("SendMessage", re.compile(r"\bSendMessage\w*")),
+    ("webhook", re.compile(r"webhook", re.IGNORECASE)),
+    ("SendGrid", re.compile(r"SendGrid|(?<![a-z])sendgrid(?![a-z])")),
+    ("Twilio", re.compile(r"Twilio|(?<![a-z])twilio(?![a-z])")),
+    ("Stripe", re.compile(r"Stripe|(?<![a-z])stripe(?![a-z])")),
+    ("Slack", re.compile(r"Slack|(?<![a-z])slack(?![a-z])")),
+)
+
+FIRE_AND_FORGET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("Task.Run(", re.compile(r"\bTask\.Run\s*\(")),
+    ("ThreadPool.QueueUserWorkItem", re.compile(r"\bThreadPool\.QueueUserWorkItem\b")),
+    ("Task.Delay(", re.compile(r"\bTask\.Delay\s*\(")),
+    ("Thread.Sleep(", re.compile(r"\bThread\.Sleep\s*\(")),
+    ("setTimeout(", re.compile(r"\bsetTimeout\s*\(")),
+    ("setInterval(", re.compile(r"\bsetInterval\s*\(")),
+    ("threading.Thread(", re.compile(r"\bthreading\.Thread\s*\(")),
+    ("asyncio.create_task(", re.compile(r"\basyncio\.create_task\s*\(")),
+    ("time.sleep(", re.compile(r"\btime\.sleep\s*\(")),
+    ("go func(", re.compile(r"\bgo\s+func\s*\(")),
+)
+
+CROSS_CUTTING_CEREMONY_PATTERNS: dict[str, re.Pattern[str]] = {
+    "manual_transactions": re.compile(
+        r"\bBeginTransaction\w*|\bCommitAsync\b|\$transaction\b|(?i:\bSTART\s+TRANSACTION\b)|\btx\.Commit\b"
+    ),
+    "manual_auth_checks": re.compile(
+        r"\b(?:IsInRole|HasClaim|AuthorizeAsync|checkPermission|requireAuth|hasPermission)\b"
+    ),
+    "manual_cache_invalidation": re.compile(
+        r"Cache\.Remove\b|\binvalidateQueries\b|\bredis\.del\b|\bcache\.delete\b|\bInvalidateCache\w*"
+    ),
+    "manual_locking": re.compile(
+        r"\block\s*\(|\bSemaphoreSlim\b|\bMutex\b|\bthreading\.Lock\b|\bsync\.Mutex\b"
+    ),
+}
+
 
 def load_optional_treesitter() -> dict[str, object]:
     parsers: dict[str, object] = {}
@@ -260,8 +490,255 @@ def load_optional_treesitter() -> dict[str, object]:
 
 
 def strip_c_comments(text: str) -> str:
-    no_block = C_BLOCK_COMMENT_RE.sub("", text)
-    return C_LINE_COMMENT_RE.sub("", no_block)
+    return strip_comments(text, "csharp")
+
+
+def strip_comments(text: str, lang: str) -> str:
+    if lang == "python":
+        return STRIP_PY_RE.sub(lambda m: "" if m.group(0).startswith("#") else m.group(0), text)
+    if lang == "blazor":
+        return STRIP_BLAZOR_RE.sub(
+            lambda m: m.group(0) if m.group(0).startswith('"') else " ",
+            text,
+        )
+    if lang in ("typescript", "javascript"):
+        return STRIP_JS_TS_RE.sub(
+            lambda m: m.group(0) if m.group(0)[0] in ('"', "'", "`") else " ",
+            text,
+        )
+    return STRIP_CS_GO_RS_RE.sub(
+        lambda m: m.group(0) if m.group(0).startswith('"') else " ",
+        text,
+    )
+
+
+def extract_pep508_name(spec: str) -> str | None:
+    m = PEP508_NAME_RE.match(spec)
+    return m.group(1) if m else None
+
+
+def collect_pep508_list(items: object, out: list[str]) -> None:
+    if not isinstance(items, list):
+        return
+    for item in items:
+        if isinstance(item, str):
+            name = extract_pep508_name(item)
+            if name:
+                out.append(name)
+
+
+def parse_pyproject_packages(path: Path) -> list[str]:
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        return []
+    if tomllib is not None:
+        try:
+            data = tomllib.loads(text)
+        except Exception:
+            data = None
+        if isinstance(data, dict):
+            pkgs: list[str] = []
+            project = data.get("project")
+            if isinstance(project, dict):
+                collect_pep508_list(project.get("dependencies"), pkgs)
+                opt_deps = project.get("optional-dependencies")
+                if isinstance(opt_deps, dict):
+                    for group_deps in opt_deps.values():
+                        collect_pep508_list(group_deps, pkgs)
+            dep_groups = data.get("dependency-groups")
+            if isinstance(dep_groups, dict):
+                for group_deps in dep_groups.values():
+                    collect_pep508_list(group_deps, pkgs)
+            tool = data.get("tool")
+            poetry = tool.get("poetry") if isinstance(tool, dict) else None
+            if isinstance(poetry, dict):
+                for key in ("dependencies", "dev-dependencies"):
+                    sec = poetry.get(key)
+                    if isinstance(sec, dict):
+                        pkgs.extend(k for k in sec if isinstance(k, str) and k.lower() != "python")
+                groups = poetry.get("group")
+                if isinstance(groups, dict):
+                    for grp in groups.values():
+                        if isinstance(grp, dict) and isinstance(grp.get("dependencies"), dict):
+                            pkgs.extend(
+                                k for k in grp["dependencies"] if isinstance(k, str) and k.lower() != "python"
+                            )
+            return pkgs
+
+    pkgs = []
+    for block in PYPROJECT_DEPS_BLOCK_RE.findall(text):
+        for raw in QUOTED_STR_RE.findall(block):
+            name = extract_pep508_name(raw)
+            if name:
+                pkgs.append(name)
+    in_poetry_deps = False
+    for line in text.splitlines():
+        sec_m = TOML_SECTION_RE.match(line)
+        if sec_m:
+            sec_name = sec_m.group(1).strip().lower()
+            in_poetry_deps = sec_name.startswith("tool.poetry") and sec_name.endswith("dependencies")
+            continue
+        if in_poetry_deps:
+            key_m = TOML_KEY_RE.match(line)
+            if key_m and key_m.group(1).lower() != "python":
+                pkgs.append(key_m.group(1))
+    return pkgs
+
+
+def parse_cargo_packages(path: Path) -> list[str]:
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        return []
+    if tomllib is not None:
+        try:
+            data = tomllib.loads(text)
+        except Exception:
+            data = None
+        if isinstance(data, dict):
+            pkgs: list[str] = []
+
+            def collect_table(table: object) -> None:
+                if not isinstance(table, dict):
+                    return
+                for k, v in table.items():
+                    if isinstance(k, str):
+                        pkgs.append(k)
+                    if isinstance(v, dict) and isinstance(v.get("package"), str):
+                        pkgs.append(v["package"])
+
+            for key in ("dependencies", "dev-dependencies", "build-dependencies"):
+                collect_table(data.get(key))
+            workspace = data.get("workspace")
+            if isinstance(workspace, dict):
+                collect_table(workspace.get("dependencies"))
+            targets = data.get("target")
+            if isinstance(targets, dict):
+                for target_cfg in targets.values():
+                    if isinstance(target_cfg, dict):
+                        for key in ("dependencies", "dev-dependencies", "build-dependencies"):
+                            collect_table(target_cfg.get(key))
+            return pkgs
+
+    pkgs = []
+    in_deps = False
+    for line in text.splitlines():
+        sec_m = TOML_SECTION_RE.match(line)
+        if sec_m:
+            sec_name = sec_m.group(1).strip().lower()
+            in_deps = sec_name.endswith("dependencies")
+            continue
+        if in_deps:
+            key_m = TOML_KEY_RE.match(line)
+            if key_m:
+                pkgs.append(key_m.group(1))
+    return pkgs
+
+
+def parse_gomod_packages(path: Path) -> list[str]:
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        return []
+    cleaned = C_LINE_COMMENT_RE.sub("", text)
+    pkgs: list[str] = []
+    for block in GOMOD_REQUIRE_BLOCK_RE.findall(cleaned):
+        pkgs.extend(GOMOD_REQUIRE_LINE_RE.findall(block))
+    pkgs.extend(GOMOD_REQUIRE_SINGLE_RE.findall(cleaned))
+    return pkgs
+
+
+def parse_xml_packages(path: Path) -> list[str]:
+    try:
+        xml_root = ET.parse(path).getroot()
+    except Exception:
+        return []
+    pkgs: list[str] = []
+    for elem in xml_root.iter():
+        tag = elem.tag.split("}")[-1]
+        if tag in ("PackageReference", "PackageVersion"):
+            pkg = (elem.attrib.get("Include") or elem.attrib.get("Update") or "").strip()
+            if pkg:
+                pkgs.append(pkg)
+    return pkgs
+
+
+def parse_package_json_packages(path: Path) -> list[str]:
+    data = parse_jsonc(path)
+    if not data:
+        return []
+    pkgs: list[str] = []
+    for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies"):
+        sec = data.get(key)
+        if isinstance(sec, dict):
+            pkgs.extend(k for k in sec if isinstance(k, str))
+    return pkgs
+
+
+def extract_manifest_packages(path: Path) -> list[str]:
+    lower = path.name.lower()
+    if lower.endswith(".csproj") or lower == "directory.packages.props":
+        return parse_xml_packages(path)
+    if lower == "package.json":
+        return parse_package_json_packages(path)
+    if lower == "pyproject.toml":
+        return parse_pyproject_packages(path)
+    if lower == "cargo.toml":
+        return parse_cargo_packages(path)
+    if lower == "go.mod":
+        return parse_gomod_packages(path)
+    return []
+
+
+def analyze_infrastructure(manifests: list[Path]) -> dict:
+    matched: dict[str, dict[str, str]] = {bucket: {} for bucket in INFRA_CAPABILITIES}
+    for manifest in manifests:
+        for pkg in extract_manifest_packages(manifest):
+            pkg_norm = pkg.strip().lower()
+            if not pkg_norm:
+                continue
+            for bucket, regexes in INFRA_CAPABILITY_REGEXES.items():
+                if any(rx.search(pkg_norm) for rx in regexes):
+                    matched[bucket].setdefault(pkg_norm, pkg.strip())
+
+    capabilities = {
+        bucket: sorted(pkgs.values(), key=lambda s: (s.lower(), s))
+        for bucket, pkgs in matched.items()
+    }
+    manifests_scanned = len(manifests)
+    absent = (
+        [bucket for bucket, pkgs in capabilities.items() if not pkgs]
+        if manifests_scanned > 0
+        else []
+    )
+    return {
+        "manifests_scanned": manifests_scanned,
+        "capabilities": capabilities,
+        "absent_capabilities": absent,
+    }
+
+
+def classify_entry_points(src: Path, lang: str, stripped: str) -> list[str]:
+    cats: list[str] = []
+    lower_name = src.name.lower()
+
+    http_rx = HTTP_API_PATTERNS.get(lang)
+    if (http_rx and http_rx.search(stripped)) or (
+        lang in ("typescript", "javascript") and lower_name in HTTP_ROUTE_FILENAMES
+    ):
+        cats.append("http_api")
+
+    if BACKGROUND_WORKER_RE.search(stripped):
+        cats.append("background_worker")
+
+    if (lang == "blazor" and BLAZOR_PAGE_RE.search(stripped)) or lower_name in UI_PAGE_FILENAMES:
+        cats.append("ui_page")
+
+    if MESSAGE_CONSUMER_RE.search(stripped):
+        cats.append("message_consumer")
+
+    return cats
 
 
 def strip_jsonc(text: str) -> str:
@@ -321,6 +798,7 @@ def walk_repo(root: Path, scope: Path) -> RepoFiles:
     props_files: list[Path] = []
     tsconfigs: list[Path] = []
     guardrails: list[Path] = []
+    manifests: list[Path] = []
 
     for dirpath, dirnames, filenames in os.walk(scope):
         dirnames[:] = sorted(
@@ -340,6 +818,8 @@ def walk_repo(root: Path, scope: Path) -> RepoFiles:
                 guardrails.append(fpath)
             if lower.endswith(".csproj"):
                 csprojs.append(fpath)
+            if lower.endswith(".csproj") or lower in MANIFEST_FILENAMES:
+                manifests.append(fpath)
             if fname in ("Directory.Build.props", "Directory.Packages.props"):
                 props_files.append(fpath)
             if lower == "tsconfig.json":
@@ -356,6 +836,10 @@ def walk_repo(root: Path, scope: Path) -> RepoFiles:
                     guardrails.append(candidate)
                 if fname in ("Directory.Build.props", "Directory.Packages.props") and candidate not in props_files:
                     props_files.append(candidate)
+        if csprojs:
+            root_pkg_props = root / "Directory.Packages.props"
+            if root_pkg_props.is_file() and root_pkg_props not in manifests:
+                manifests.append(root_pkg_props)
     workflows = root / ".github" / "workflows"
     if workflows.is_dir():
         for wf in sorted(workflows.glob("*.y*ml")):
@@ -367,6 +851,7 @@ def walk_repo(root: Path, scope: Path) -> RepoFiles:
         props_files=props_files,
         tsconfigs=tsconfigs,
         guardrails=guardrails,
+        manifests=manifests,
     )
 
 
@@ -430,6 +915,12 @@ def extract_csharp_facts(text: str, parser: object) -> CSharpFacts:
             name_node = node.child_by_field_name("name")
             if name_node is not None:
                 classes.append(raw[name_node.start_byte : name_node.end_byte].decode("utf-8", errors="ignore"))
+            plist = node.child_by_field_name("parameters")
+            if plist is None:
+                plist = next((c for c in node.children if c.type == "parameter_list"), None)
+            if plist is not None:
+                params = [c for c in plist.children if c.type == "parameter"]
+                max_ctor_params = max(max_ctor_params, len(params))
         elif ntype in ("constructor_declaration", "method_declaration"):
             plist = node.child_by_field_name("parameters")
             if plist is not None:
@@ -800,6 +1291,7 @@ def build_atlas(root: Path, scope: Path, max_commits: int, top_k: int) -> dict:
     props_files = repo_files.props_files
     tsconfigs = repo_files.tsconfigs
     guardrails = repo_files.guardrails
+    infrastructure = analyze_infrastructure(repo_files.manifests)
     all_source_set = {p.resolve() for p in sources}
     ts_parsers = load_optional_treesitter()
 
@@ -832,6 +1324,15 @@ def build_atlas(root: Path, scope: Path, max_commits: int, top_k: int) -> dict:
 
     ns_to_modules: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     symbol_to_file: dict[str, list[str]] = collections.defaultdict(list)
+
+    entry_counts = collections.Counter({cat: 0 for cat in ENTRY_POINT_CATEGORIES})
+    entry_mod_cats: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    dual_write_entries: list[dict] = []
+    fire_and_forget_entries: list[dict] = []
+    ceremony_file_counts = collections.Counter({cat: 0 for cat in CROSS_CUTTING_CEREMONY_PATTERNS})
+    ceremony_mod_counts: dict[str, collections.Counter] = {
+        cat: collections.Counter() for cat in CROSS_CUTTING_CEREMONY_PATTERNS
+    }
 
     for src in sources:
         rel = src.relative_to(root)
@@ -879,9 +1380,10 @@ def build_atlas(root: Path, scope: Path, max_commits: int, top_k: int) -> dict:
                 usings = CS_USING_RE.findall(code_only)
                 classes = CS_CLASS_RE.findall(code_only)
                 max_params = 0
-                for m in CS_CTOR_RE.finditer(code_only):
-                    params = [p.strip() for p in m.group(1).split(",") if p.strip()]
-                    max_params = max(max_params, len(params))
+                for pat in (CS_CTOR_RE, CS_PRIMARY_CTOR_RE):
+                    for m in pat.finditer(code_only):
+                        params = [p.strip() for p in m.group(1).split(",") if p.strip()]
+                        max_params = max(max_params, len(params))
                 max_bools = 0
                 for m in CS_METHOD_SIG_RE.finditer(code_only):
                     max_bools = max(max_bools, len(CS_BOOL_PARAM_RE.findall(m.group(2))))
@@ -910,6 +1412,56 @@ def build_atlas(root: Path, scope: Path, max_commits: int, top_k: int) -> dict:
             file_js_specs[rel_posix] = specs
 
         file_raw_data.append((src, rel_posix, lang, text))
+
+        stripped = strip_comments(text, lang)
+
+        for cat in classify_entry_points(src, lang, stripped):
+            entry_counts[cat] += 1
+            entry_mod_cats[mod][cat] += 1
+
+        persist_sigs: set[str] = set()
+        for label, pat in PERSISTENCE_WRITE_PATTERNS:
+            if pat.search(stripped):
+                persist_sigs.add(label)
+        for m in PERSISTENCE_ORM_WRITE_RE.finditer(stripped):
+            persist_sigs.add(f".{m.group(1)}(")
+
+        if persist_sigs:
+            ext_sigs: set[str] = set()
+            for label, pat in EXTERNAL_IO_PATTERNS:
+                if pat.search(stripped):
+                    ext_sigs.add(label)
+            if ext_sigs:
+                dual_write_entries.append(
+                    {
+                        "file": rel_posix,
+                        "module": mod,
+                        "persistence_signals": sorted(persist_sigs),
+                        "external_io_signals": sorted(ext_sigs),
+                    }
+                )
+
+        ff_count = 0
+        ff_sigs: list[str] = []
+        for label, pat in FIRE_AND_FORGET_PATTERNS:
+            hits = len(pat.findall(stripped))
+            if hits:
+                ff_count += hits
+                ff_sigs.append(label)
+        if ff_count > 0:
+            fire_and_forget_entries.append(
+                {
+                    "file": rel_posix,
+                    "module": mod,
+                    "count": ff_count,
+                    "signals": sorted(ff_sigs),
+                }
+            )
+
+        for cat, pat in CROSS_CUTTING_CEREMONY_PATTERNS.items():
+            if pat.search(stripped):
+                ceremony_file_counts[cat] += 1
+                ceremony_mod_counts[cat][mod] += 1
 
     ns_owner: dict[str, str] = {
         ns: counts.most_common(1)[0][0] for ns, counts in ns_to_modules.items()
@@ -1055,8 +1607,19 @@ def build_atlas(root: Path, scope: Path, max_commits: int, top_k: int) -> dict:
     detected_guardrails = []
     for g in sorted(set(guardrails)):
         rel = g.relative_to(root).as_posix()
-        label = GUARDRAIL_FILENAMES.get(g.name, "ESLint or CI workflow configuration")
-        detected_guardrails.append({"path": rel, "role": label})
+        lower_name = g.name.lower()
+        is_ci = rel.startswith(".github/workflows/") or g.name == "azure-pipelines.yml"
+        if g.name in GUARDRAIL_FILENAMES:
+            label = GUARDRAIL_FILENAMES[g.name]
+        elif any(lower_name.startswith(p) for p in ESLINT_PREFIXES):
+            label = "ESLint linter configuration"
+        elif rel.startswith(".github/workflows/"):
+            label = "GitHub Actions CI workflow"
+        else:
+            label = "Guardrail configuration"
+        detected_guardrails.append((1 if is_ci else 0, rel, label))
+    detected_guardrails.sort(key=lambda item: (item[0], item[1]))
+    detected_guardrails = [{"path": rel, "role": label} for _, rel, label in detected_guardrails]
     all_msbuild = csproj_infos + props_infos
     analyzers = sorted({a for info in all_msbuild for a in info["analyzers"]})
     werror_projs = sorted({info["path"] for info in all_msbuild if info["treat_warnings_as_errors"]})
@@ -1079,6 +1642,51 @@ def build_atlas(root: Path, scope: Path, max_commits: int, top_k: int) -> dict:
                 }
             )
     smell_modules.sort(key=lambda r: (-r["total"], -r["per_kloc"], r["module"]))
+
+    dual_write_entries.sort(
+        key=lambda item: (
+            -(len(item["persistence_signals"]) + len(item["external_io_signals"])),
+            item["file"],
+        )
+    )
+    fire_and_forget_entries.sort(key=lambda item: (-item["count"], item["file"]))
+
+    entry_top_modules = sorted(
+        (
+            {
+                "module": mod,
+                "total": sum(cats.values()),
+                "categories": {cat: cats[cat] for cat in ENTRY_POINT_CATEGORIES if cats[cat] > 0},
+            }
+            for mod, cats in entry_mod_cats.items()
+            if sum(cats.values()) > 0
+        ),
+        key=lambda item: (-item["total"], item["module"]),
+    )[:top_k]
+
+    entry_points = {
+        "total": sum(entry_counts.values()),
+        "counts": {cat: entry_counts[cat] for cat in ENTRY_POINT_CATEGORIES},
+        "top_modules": entry_top_modules,
+    }
+
+    mechanism_hotspots = {
+        "dual_write_files": dual_write_entries[:top_k],
+        "fire_and_forget_files": fire_and_forget_entries[:top_k],
+        "cross_cutting_ceremony": {
+            cat: {
+                "file_count": ceremony_file_counts[cat],
+                "top_modules": [
+                    {"module": mod, "files": cnt}
+                    for mod, cnt in sorted(
+                        ceremony_mod_counts[cat].items(),
+                        key=lambda item: (-item[1], item[0]),
+                    )[:top_k]
+                ],
+            }
+            for cat in CROSS_CUTTING_CEREMONY_PATTERNS
+        },
+    }
 
     return {
         "root": str(root),
@@ -1177,6 +1785,9 @@ def build_atlas(root: Path, scope: Path, max_commits: int, top_k: int) -> dict:
             "dotnet_analyzers": analyzers,
             "dotnet_treat_warnings_as_errors": werror_projs,
         },
+        "infrastructure": infrastructure,
+        "entry_points": entry_points,
+        "mechanism_hotspots": mechanism_hotspots,
     }
 
 
@@ -1298,6 +1909,62 @@ def render_markdown(atlas: dict) -> str:
             lines.append(f"  - `{item['file']}`: {item['loc']:,} LOC (module `{item['module']}`)")
     lines.append("")
 
+    lines.append("## Architectural Topology & Runtime Hotspots")
+    infra = atlas["infrastructure"]
+    if infra["manifests_scanned"] == 0:
+        lines.append("- Infrastructure capabilities: no package manifests scanned in scope.")
+    else:
+        lines.append(f"- Infrastructure capabilities ({infra['manifests_scanned']} manifests scanned):")
+        present_parts = [
+            f"`{bucket}` ({', '.join(pkgs)})"
+            for bucket, pkgs in infra["capabilities"].items()
+            if pkgs
+        ]
+        if present_parts:
+            lines.append("  - Present: " + "; ".join(present_parts))
+        else:
+            lines.append("  - Present: none matched")
+        if infra["absent_capabilities"]:
+            lines.append(
+                "  - Absent: " + ", ".join(f"`{b}`" for b in infra["absent_capabilities"])
+            )
+
+    ep = atlas["entry_points"]
+    if ep["total"] == 0:
+        lines.append("- Entry points: none detected.")
+    else:
+        cat_summary = ", ".join(f"{cat}: {cnt}" for cat, cnt in ep["counts"].items() if cnt > 0)
+        lines.append(f"- Entry points ({ep['total']} total: {cat_summary}):")
+        for item in ep["top_modules"]:
+            cats = ", ".join(f"{c}: {n}" for c, n in item["categories"].items())
+            lines.append(f"  - `{item['module']}`: {item['total']} ({cats})")
+
+    mh = atlas["mechanism_hotspots"]
+    if mh["dual_write_files"]:
+        lines.append("- Dual-write / outbox suspects (persistence write + external I/O):")
+        for item in mh["dual_write_files"]:
+            ps = ", ".join(item["persistence_signals"])
+            es = ", ".join(item["external_io_signals"])
+            lines.append(
+                f"  - `{item['file']}` (`{item['module']}`): persistence [{ps}] + external I/O [{es}]"
+            )
+    if mh["fire_and_forget_files"]:
+        lines.append("- Fire-and-forget / ad-hoc timing hotspots:")
+        for item in mh["fire_and_forget_files"]:
+            sigs = ", ".join(item["signals"])
+            lines.append(
+                f"  - `{item['file']}` (`{item['module']}`): {item['count']} matches ({sigs})"
+            )
+    ceremony_lines = []
+    for cat, info in mh["cross_cutting_ceremony"].items():
+        if info["file_count"] > 0:
+            mods = ", ".join(f"`{m['module']}`: {m['files']}" for m in info["top_modules"])
+            ceremony_lines.append(f"  - `{cat}`: {info['file_count']} files ({mods})")
+    if ceremony_lines:
+        lines.append("- Cross-cutting ceremony spread:")
+        lines.extend(ceremony_lines)
+    lines.append("")
+
     lines.append("## Detected Guardrail Toolchain")
     gt = atlas["guardrail_toolchain"]
     if gt["configs"]:
@@ -1314,12 +1981,15 @@ def render_markdown(atlas: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+ATLAS_SCHEMA_VERSION = "2"
+
+
 def resolve_cache_path(root: Path, scope: Path, fmt: str, max_commits: int, top_k: int) -> Path:
     base = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
     cache_dir = base / "improve-codebase-architecture"
     head = git_head_sha(root) or "nogit"
     key = hashlib.sha256(
-        f"{root}\0{scope}\0{head}\0{fmt}\0{max_commits}\0{top_k}".encode("utf-8")
+        f"{ATLAS_SCHEMA_VERSION}\0{root}\0{scope}\0{head}\0{fmt}\0{max_commits}\0{top_k}".encode("utf-8")
     ).hexdigest()[:16]
     ext = "json" if fmt == "json" else "md"
     return cache_dir / f"atlas-{root.name}-{head}-{key}.{ext}"
