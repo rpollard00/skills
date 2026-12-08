@@ -18,7 +18,7 @@ This workflow has at most one pause before production edits so the user can prio
 
 Read and apply `codebase-design` for the architecture vocabulary (**module**, **interface**, **implementation**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles. Use those terms consistently. Do not substitute "component", "service", "unit", or "boundary".
 
-Read `CONTEXT.md` and relevant ADRs in `docs/adr/` before you explore. Read [execution](../mako/references/execution.md) before you delegate.
+Read `CONTEXT.md` if it exists for domain terms. Treat existing ADRs in `docs/adr/` as historical clues to verify against current code and git history via `why`, not as standing constraints. Read [execution](../mako/references/execution.md) before you delegate.
 
 ## Process
 
@@ -52,8 +52,7 @@ Record these items for every ranked cluster:
 - Agent-contagion rating (`High`, `Medium`, or `Low`)
 - Rough target module shape and hacks deleted
 - Proposed structural guardrail matched to the repository's detected toolchain
-- Recommendation strength (`Strong`, `Worth exploring`, or `Speculative`)
-- ADR conflict callout when friction justifies revisiting an existing ADR.
+- Recommendation strength (`Strong`, `Worth exploring`, or `Speculative`).
 
 ### Pass 2. Triage evidence and derive the abstraction
 
@@ -83,7 +82,3 @@ If the user authorized implementation up front or approves a proposal, hand off 
 ### Opt-in grilling
 
 Only run `grilling` when the user explicitly asks for an interactive interview or when the codebase is too early-stage to supply call-site evidence. In that case, walk the decision tree before you sketch the interface.
-
-### Domain model updates
-
-When a new domain concept, sharpened definition, or hard-to-reverse decision settles, apply `domain-modeling` to update `CONTEXT.md` or offer an ADR. Offer an ADR only when the decision is hard to reverse, surprising without context, and the result of a real trade-off.

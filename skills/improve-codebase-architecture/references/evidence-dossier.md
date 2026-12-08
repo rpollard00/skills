@@ -14,7 +14,7 @@ Prefer a `High` contagion cluster over an uglier `Low` contagion cluster when yo
 
 ## Pass 2 evidence triage
 
-Before you sketch an interface, run targeted `why` lookups on the weirdest defensive lines, retries, guards, and legacy branches in the cluster. Sort every piece of evidence into one bucket:
+Before you sketch an interface, run targeted `why` lookups on the weirdest defensive lines, retries, guards, and legacy branches in the cluster. Treat existing `docs/adr/` files as historical clues to verify against current code and git history, not as standing truth. Sort every piece of evidence into one bucket:
 
 - **Real constraints to absorb.** Proven external quirks, persisted data formats, wire contracts, or deliberate product rules. The new module must handle these behind its interface so callers do not know about them.
 - **Accidental hacks to delete.** Symptom patches for internal bugs, defensive checks on impossible internal states, duplicated normalization, and workarounds for missing seams. The new module must eliminate these.
@@ -88,7 +88,7 @@ Deliver the Pass 1 cluster map and the Pass 2 design package for the Top recomme
 ### Section 1. Ranked cluster map
 
 1. **Scope, atlas summary, and coverage gaps.** State the scanned scope, key structural metrics from Pass 0, and unavailable evidence sources.
-2. **Ranked candidate clusters.** Order by Top recommendation first. Include files, evidence counts, contagion rating, target module shape, hacks deleted, concrete structural guardrail, recommendation strength, and ADR conflict callouts.
+2. **Ranked candidate clusters.** Order by Top recommendation first. Include files, evidence counts, contagion rating, target module shape, hacks deleted, concrete structural guardrail, and recommendation strength.
 
 ### Section 2. Top recommendation design package
 
@@ -96,4 +96,3 @@ Deliver the Pass 1 cluster map and the Pass 2 design package for the Top recomme
 2. **Synthesized interface and rationale.** Output from `architect` with `codebase-design` terms, including rejected alternatives.
 3. **Before/after caller proof.** Three or more real call sites rewritten completely against the new interface.
 4. **Deletion ledger, migration wave, and structural guardrail.** Concrete lists grounded in the repository's real toolchain, ready to hand to implementation.
-5. **Domain model updates.** Proposed `CONTEXT.md` entries or ADRs.
