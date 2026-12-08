@@ -1,6 +1,6 @@
 # Skills
 
-The collection contains 59 skills. Each skill lives directly in `skills/<name>/`. Its references, scripts, metadata, and upstream notices stay beside it. Instructions refer to other skills by exact name. The shared [lookup rule](mako/references/execution.md#resolve-dependencies) uses harness discovery with a sibling-path fallback. Links below are navigation for readers.
+The collection contains 60 skills. Each skill lives directly in `skills/<name>/`. Its references, scripts, metadata, and upstream notices stay beside it. Instructions refer to other skills by exact name. The shared [lookup rule](mako/references/execution.md#resolve-dependencies) uses harness discovery with a sibling-path fallback. Links below are navigation for readers.
 
 [Mako](mako/SKILL.md) routes engineering tasks. Invoke it with a task; it stays active in that conversation until you opt out. Reusable skills also work independently.
 
@@ -28,6 +28,7 @@ The 23 principle skills remain independent. Select them through [the trigger ind
 - [codebase-design](codebase-design/SKILL.md)
 - [create-formal-verification-skill](create-formal-verification-skill/SKILL.md)
 - [create-verification-skill](create-verification-skill/SKILL.md)
+- [csharp-best-practices](csharp-best-practices/SKILL.md)
 - [deslop](deslop/SKILL.md)
 - [domain-modeling](domain-modeling/SKILL.md)
 - [figure-it-out](figure-it-out/SKILL.md)

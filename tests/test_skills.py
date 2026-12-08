@@ -117,7 +117,7 @@ class ValidationTests(unittest.TestCase):
     def test_ui_design_extraction_wiring(self):
         root = REPO / "skills"
         skills = {p.parent.name: p for p in root.glob("*/SKILL.md")}
-        self.assertEqual(len(skills), 59)
+        self.assertEqual(len(skills), 60)
         shared = skills["ui-design"]
         for caller in (skills["mako"], root / "mako/playbooks/feature.md", skills["refine-ui"]):
             with self.subTest(caller=caller):
@@ -149,6 +149,28 @@ class ValidationTests(unittest.TestCase):
                 self.assertEqual(frontmatter(skill)["metadata"]["opencode/autoinvoke"], "false")
                 policy = (root / name / "agents/openai.yaml").read_text()
                 self.assertIn("allow_implicit_invocation: false", policy)
+
+    def test_csharp_best_practices_wiring(self):
+        root = REPO / "skills"
+        skills = {p.parent.name: p for p in root.glob("*/SKILL.md")}
+        skill = skills["csharp-best-practices"]
+        self.assertTrue(frontmatter(skill)["disable-model-invocation"])
+        self.assertEqual(frontmatter(skill)["metadata"]["opencode/autoinvoke"], "false")
+        self.assertNotIn("**/.editorconfig", frontmatter(skill).get("paths", []))
+        self.assertIn("**/Directory.Packages.props", frontmatter(skill).get("paths", []))
+        policy = (root / "csharp-best-practices/agents/openai.yaml").read_text()
+        self.assertIn("allow_implicit_invocation: false", policy)
+        links = {p.resolve() for p in local_links(skill)}
+        for name in ("patterns.md", "guardrails.md"):
+            self.assertIn((root / f"csharp-best-practices/references/{name}").resolve(), links)
+        for caller in (skills["mako"], root / "improve-codebase-architecture/references/evidence-dossier.md"):
+            with self.subTest(caller=caller):
+                self.assertIn(skill, named_skill_dependencies(caller, skills))
+        mechanisms = root / "principle-encode-lessons-in-structure/references/mechanisms.md"
+        self.assertIn(
+            (root / "csharp-best-practices/references/guardrails.md").resolve(),
+            {p.resolve() for p in local_links(mechanisms)},
+        )
 
     def test_named_dependencies_use_inventory_and_ignore_fenced_examples(self):
         with tempfile.TemporaryDirectory() as temp:

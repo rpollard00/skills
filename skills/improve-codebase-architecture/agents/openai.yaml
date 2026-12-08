@@ -1,5 +1,5 @@
 interface:
   display_name: "Improve Codebase Architecture"
-  short_description: "Find smells and design deep abstractions"
+  short_description: "Find smells and missing subsystems, and design deep abstractions"
 policy:
   allow_implicit_invocation: false
