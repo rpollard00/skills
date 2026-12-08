@@ -6,7 +6,7 @@ The collection contains 59 skills. Each skill lives directly in `skills/<name>/`
 
 ## Discovery and ownership
 
-`codebase-design`, `domain-modeling`, `grilling`, `setup-skills-sync`, `writing`, `simple-technical-english`, and `unslop` support model-invoked discovery. The other skills are explicit-only or deliberately loaded dependencies.
+`codebase-design`, `grilling`, `setup-skills-sync`, `writing`, `simple-technical-english`, and `unslop` support model-invoked discovery. The other skills are explicit-only or deliberately loaded dependencies.
 
 Mako owns 19 [playbooks](mako/playbooks/). Bug fixing has one reusable skill, not a second playbook. `grill-me` includes documented grilling without a separate alias.
 

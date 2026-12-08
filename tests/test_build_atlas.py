@@ -182,9 +182,14 @@ export function runTool() {
         after_files = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if ".git" not in p.parts)
         self.assertEqual(before_files, after_files)
 
+        self.assertEqual(atlas["totals"]["files"], 6)
         self.assertEqual(atlas["totals"]["languages"]["csharp"], 2)
         self.assertEqual(atlas["totals"]["languages"]["blazor"], 1)
         self.assertEqual(atlas["totals"]["languages"]["typescript"], 2)
+        self.assertEqual(atlas["totals"]["languages"]["javascript"], 1)
+        self.assertFalse(
+            any(item["module"].startswith("Web/wwwroot") for item in atlas["smell_density"])
+        )
 
         proj_map = {p["name"]: p["references"] for p in atlas["dotnet_projects"]}
         self.assertEqual(proj_map["Web"], ["Core"])
