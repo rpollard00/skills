@@ -13,9 +13,10 @@ The bundle contains one directory per skill under one `reese -> <checkout>/skill
 - OpenCode v2.0.15
   - Discovery evidence: All 53 skills returned by the persistent server's skill API through both `.agents/skills` and native configuration roots; dependency reads resolve
   - Explicit-only evidence: All 46 explicit-only skills return `autoinvoke: false`; the installed prompt-filtering implementation excludes that flag
-- Antigravity 1.5.20 (ACP server)
-  - Discovery evidence: All 59 skills returned as slash commands by `session/new` through per-skill symlinks, in both a `.gemini` profile and a T3 Code profile selected with `--gemini-dir`. Antigravity's built-in `grill-me` command is listed beside ours
-  - Explicit-only evidence: Not tested. Antigravity parses `disable-model-invocation`, but no model prompt was inspected
+- Antigravity 1.5.29 (ACP server, through T3 Code)
+  - Discovery evidence: All 60 skills returned as slash commands by `session/new`, in both a `.gemini` profile and a T3 Code profile selected with `--gemini-dir`. Antigravity's built-in `grill-me` command is listed beside ours
+  - Invocation evidence: See [Antigravity copies](#antigravity-copies). With per-skill symlinks, `/mako` was advertised but could not load
+  - Explicit-only evidence: Skills with `disable-model-invocation` are absent from the model's `<skills>` list. With the copy policy, `how` is listed and `mako` is not
 
 The OpenCode check does not render a model prompt. Its API result and version-matched source inspection are separate evidence from pi and Codex's rendered-prompt checks.
 
@@ -106,3 +107,11 @@ Tune instructions through actual use. Passing metadata and path checks does not 
 The original 52-skill installation linked `~/.agents/skills/reese` to this checkout's `skills/` directory. Its validation and second installer preview passed without collisions or pending migrations. The ui-design extraction changes source only and does not replace installed links or configuration. Its isolated Pi discovery check passes for 53 skills. Reload the harness to refresh discovery.
 
 The user authorized deleting the four separate copies of `domain-modeling`, `grilling`, `codebase-design`, and `improve-codebase-architecture` without comparison or backup. The installer then replaced the ten repo-owned per-skill aliases under `~/.agents/skills` and `~/.claude/skills` with the shared bundle installation. Unrelated skills and harness configuration files were left untouched. No new Claude-native bundle link was created; the tested targets are pi, Codex, and OpenCode 2.
+
+## Antigravity copies
+
+A slash command in Antigravity does not inline the skill. It only gives the model the path to `<profile>/config/skills/<name>/SKILL.md`. The model must then read that file. Antigravity refuses model reads through a link that leaves the profile (`Matches hardcoded system protection boundary rule`). It also leaves skills with `disable-model-invocation` out of the model's `<skills>` list. Per-skill symlinks therefore passed the discovery check, but `/mako` ran without its instructions on every machine.
+
+The installer now copies each skill into the profile with the Claude adapter policy and records the copies in `.reese-skills.json`. Preview and apply refuse modified copies and foreign manifests. Earlier links to this checkout are replaced on apply.
+
+Live validation on Antigravity 1.5.29 through T3 Code passed on two hosts after the copies replaced the links. Explicit `/mako` read `SKILL.md` and `references/execution.md` from the copy. Through the skill-name lookup it read `how/SKILL.md`, and `how` was in `<skills>`. A rerun of the installer left the copies and the manifest unchanged. This proves the dependency-loading path, not a full delegated workflow.

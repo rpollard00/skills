@@ -26,7 +26,7 @@ def tree_state(root):
     state = {}
     for path in sorted(root.rglob("*")):
         if path.is_symlink():
-            raise InstallError(f"unexpected link in Claude adapter: {path}")
+            raise InstallError(f"unexpected link in generated copy: {path}")
         key = path.relative_to(root).as_posix()
         if path.is_dir():
             state[key] = {"directory": True}
@@ -34,7 +34,7 @@ def tree_state(root):
             state[key] = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                           "mode": path.stat().st_mode & 0o777}
         else:
-            raise InstallError(f"unsupported file in Claude adapter: {path}")
+            raise InstallError(f"unsupported file in generated copy: {path}")
     return state
 
 
@@ -63,6 +63,20 @@ def adapter_state(root, source):
     return tree_state(root)
 
 
+def stage_skills(source, staged):
+    """Copy skills so dependencies are model-loadable while Mako and jj stay explicit-only."""
+    for entry in skill_files(source):
+        shutil.copytree(entry.parent, staged / entry.parent.name,
+                        ignore=shutil.ignore_patterns(".artifacts", "__pycache__"))
+    for entry in staged.glob("*/SKILL.md"):
+        if entry.parent.name in {"mako", "jj"}:
+            continue
+        text = entry.read_text(encoding="utf-8")
+        header, body = text[4:].split("\n---\n", 1)
+        header = re.sub(r"(?m)^disable-model-invocation:[^\n]*\n?", "", header)
+        entry.write_text("---\n" + header.rstrip("\n") + "\n---\n" + body, encoding="utf-8")
+
+
 @dataclass
 class ClaudeAdapter:
     root: Path
@@ -76,16 +90,7 @@ class ClaudeAdapter:
         self.root.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".reese-stage-", dir=self.root.parent) as temp:
             staged = Path(temp) / "adapter"
-            for entry in skill_files(self.source):
-                shutil.copytree(entry.parent, staged / "skills" / entry.parent.name,
-                                ignore=shutil.ignore_patterns(".artifacts", "__pycache__"))
-            for entry in (staged / "skills").glob("*/SKILL.md"):
-                if entry.parent.name in {"mako", "jj"}:
-                    continue
-                text = entry.read_text(encoding="utf-8")
-                header, body = text[4:].split("\n---\n", 1)
-                header = re.sub(r"(?m)^disable-model-invocation:[^\n]*\n?", "", header)
-                entry.write_text("---\n" + header.rstrip("\n") + "\n---\n" + body, encoding="utf-8")
+            stage_skills(self.source, staged / "skills")
             for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
                 notice = self.source.parent / name
                 if notice.is_file():
@@ -105,6 +110,79 @@ class ClaudeAdapter:
                 if backup.exists():
                     backup.rename(self.root)
                 raise
+
+
+ANTIGRAVITY_MANIFEST = ".reese-skills.json"
+
+
+def antigravity_copies_state(root, source):
+    """Return recorded copies, refusing a foreign manifest or locally changed copies."""
+    manifest = root / ANTIGRAVITY_MANIFEST
+    if not os.path.lexists(manifest):
+        return {}
+    try:
+        data = json.loads(manifest.read_text())
+    except (OSError, ValueError) as error:
+        raise InstallError(f"unrecognized Antigravity manifest: {manifest}") from error
+    if not isinstance(data, dict) or data.get("source") != str(source) or not isinstance(data.get("skills"), dict):
+        raise InstallError(f"Antigravity manifest belongs to another owner: {manifest}")
+    for name, state in data["skills"].items():
+        directory = root / name
+        if not os.path.lexists(directory):
+            continue
+        if directory.is_symlink() or not directory.is_dir() or tree_state(directory) != state:
+            raise InstallError(f"Antigravity copy has local changes: {directory}")
+    return data["skills"]
+
+
+@dataclass
+class AntigravityCopies:
+    """Real per-skill directories: Antigravity refuses model reads through links out of its profile."""
+    root: Path
+    source: Path
+    recorded: dict
+    links: dict
+
+    def current_links(self):
+        return {name: link.resolve() for name in self.links
+                if (link := self.root / name).is_symlink()}
+
+    def install(self):
+        check_adapter_source(self.source)
+        if antigravity_copies_state(self.root, self.source) != self.recorded or self.current_links() != self.links:
+            raise InstallError(f"Antigravity skills changed after preflight: {self.root}")
+        self.root.mkdir(parents=True, exist_ok=True)
+        recorded = dict(self.recorded)
+        with tempfile.TemporaryDirectory(prefix=".reese-stage-", dir=self.root.parent) as temp:
+            staged = Path(temp) / "skills"
+            retired = Path(temp) / "retired"
+            retired.mkdir()
+            stage_skills(self.source, staged)
+            names = {p.name for p in staged.iterdir()}
+            for name in sorted(names | set(recorded)):
+                target = self.root / name
+                state = tree_state(staged / name) if name in names else None
+                if state is not None and recorded.get(name) == state and target.is_dir() and not target.is_symlink():
+                    continue
+                if os.path.lexists(target) and name not in recorded and name not in self.links:
+                    raise InstallError(f"Antigravity skill appeared after preflight; left untouched: {target}")
+                if target.is_symlink():
+                    target.unlink()
+                elif os.path.lexists(target):
+                    target.rename(retired / name)
+                if state is None:
+                    recorded.pop(name)
+                else:
+                    (staged / name).rename(target)
+                    recorded[name] = state
+                self.write_manifest(recorded)
+
+    def write_manifest(self, recorded):
+        manifest = self.root / ANTIGRAVITY_MANIFEST
+        temporary = manifest.with_name(manifest.name + ".tmp")
+        temporary.write_text(json.dumps({"source": str(self.source), "skills": recorded},
+                                        sort_keys=True, indent=2) + "\n")
+        temporary.replace(manifest)
 
 
 def installed_skills(root, ignored):
@@ -206,6 +284,9 @@ def plan(repo, home, destination, migrate, claude=None, antigravity=()):
             elif os.path.lexists(link):
                 continue
             links.append((link, target, None))
+    copies = []
+    if antigravity:
+        check_adapter_source(source)
     other_roots = {root.resolve() for root in roots | ({claude} if claude is not None else set())}
     for root in antigravity:
         if root.resolve() in other_roots:
@@ -215,14 +296,19 @@ def plan(repo, home, destination, migrate, claude=None, antigravity=()):
             raise InstallError(f"Antigravity destination resolves inside this repository: {root}")
         if os.path.lexists(root) and not root.is_dir():
             raise InstallError(f"Antigravity destination is not a directory: {root}")
+        recorded = antigravity_copies_state(root, source)
+        previous_links = {}
         for name, directory in sources.items():
-            link = root / name
-            if link.is_symlink() and link.resolve() == directory:
-                owned.add(link)
-            elif os.path.lexists(link):
-                blocked.append(f"{name}: {link}")
-            else:
-                links.append((link, directory, None))
+            path = root / name
+            if path.is_symlink() and path.resolve() == directory:
+                previous_links[name] = path.resolve()
+                owned.add(path)
+            elif name in recorded:
+                owned.add(path)
+            elif os.path.lexists(path):
+                blocked.append(f"{name}: {path}")
+        owned.update(root / name for name in recorded)
+        copies.append(AntigravityCopies(root, source, recorded, previous_links))
     if removals and not migrate:
         paths = "\n".join(str(p) for p, _ in removals)
         raise InstallError(f"repo-owned flat links require --migrate-owned-flat:\n{paths}")
@@ -248,10 +334,10 @@ def plan(repo, home, destination, migrate, claude=None, antigravity=()):
                 collisions.append(f"{name}: {entry}")
     if collisions:
         raise InstallError("existing skills collide; no copies or foreign links will be replaced:\n" + "\n".join(collisions))
-    return source, bundle, removals, links, adapter
+    return source, bundle, removals, links, adapter, copies
 
 
-def apply(source, bundle, removals, links=(), adapter=None):
+def apply(source, bundle, removals, links=(), adapter=None, copies=()):
     if adapter is not None:
         adapter.install()
     # Create the bundle before removing old aliases. A failed creation preserves
@@ -274,6 +360,8 @@ def apply(source, bundle, removals, links=(), adapter=None):
             raise InstallError(f"skill link changed after preflight; left untouched: {link}")
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(target, target_is_directory=True)
+    for installation in copies:
+        installation.install()
 
 
 def main():
@@ -283,7 +371,7 @@ def main():
     parser.add_argument("--migrate-owned-flat", action="store_true", help="remove only flat symlinks pointing to this checkout's skills")
     parser.add_argument("--claude-destination", type=Path, help="Claude Code skills directory; default: ~/.claude/skills")
     parser.add_argument("--no-claude", action="store_true", help="skip per-skill links for Claude Code")
-    parser.add_argument("--no-antigravity", action="store_true", help="skip per-skill links for Antigravity")
+    parser.add_argument("--no-antigravity", action="store_true", help="skip per-skill copies for Antigravity")
     args = parser.parse_args()
     home = Path.home()
     destination = (args.destination or home / ".agents/skills").expanduser().absolute()
@@ -291,7 +379,7 @@ def main():
     antigravity = [] if args.no_antigravity else antigravity_roots(home)
     repo = Path(__file__).resolve().parents[1]
     try:
-        source, bundle, removals, links, adapter = plan(repo, home, destination, args.migrate_owned_flat, claude, antigravity)
+        source, bundle, removals, links, adapter, copies = plan(repo, home, destination, args.migrate_owned_flat, claude, antigravity)
         print(f"Bundle: {bundle} -> {source}")
         for path, expected in removals:
             print(f"Remove owned flat link: {path} -> {expected}")
@@ -299,8 +387,10 @@ def main():
             print(f"Claude adapter: {adapter.root} (dependencies callable; Mako explicit-only)")
         for link, target, previous in links:
             print(f"Skill link: {link} -> {target}")
+        for installation in copies:
+            print(f"Antigravity copies: {installation.root} (dependencies callable; Mako explicit-only)")
         if args.apply:
-            apply(source, bundle, removals, links, adapter)
+            apply(source, bundle, removals, links, adapter, copies)
             print("Installed. Reload your harness. No harness configuration files were changed.")
         else:
             print("Preview only. Add --apply to install. Project-local and custom skill paths are not audited.")

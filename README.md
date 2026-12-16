@@ -57,7 +57,7 @@ Claude Code gets a generated bundle at `~/.claude/skills/.reese-adapter/skills/`
 
 Run the installer again after source changes to refresh the Claude copies. It refuses modified generated files rather than overwriting local work. Existing links to this checkout migrate to the adapter on `--apply`. Use `--claude-destination /path` to change that root or `--no-claude` to skip it.
 
-Antigravity does not read `~/.agents/skills` and scans skill roots only one level deep, so it gets one link per skill: `<profile>/config/skills/<name> -> <checkout>/skills/<name>`. The installer covers each profile that already has a `config` directory: `~/.gemini`, and every T3 Code profile under `~/.t3/userdata/providers/antigravity/`. T3 Code starts Antigravity with its own profile, which ignores `~/.gemini`. After you add a profile, run the installer again. Use `--no-antigravity` to skip these links.
+Antigravity does not read `~/.agents/skills` and scans skill roots only one level deep, so it gets one copied directory per skill at `<profile>/config/skills/<name>`. Links do not work: Antigravity refuses model reads through a link that leaves the profile, and a slash command only gives the model the path to `SKILL.md`. The copies follow the Claude adapter policy: Mako and jj stay explicit-only, and dependencies stay visible to the model. `<profile>/config/skills/.reese-skills.json` records the copies. The installer refuses to overwrite a changed copy, and it replaces earlier links to this checkout on `--apply`. The installer covers each profile that already has a `config` directory: `~/.gemini`, and every T3 Code profile under `~/.t3/userdata/providers/antigravity/`. T3 Code starts Antigravity with its own profile, which ignores `~/.gemini`. After you add a profile, run the installer again. Use `--no-antigravity` to skip these copies.
 
 The script makes no changes unless you add `--apply`. For a prior per-skill installation, preview removal of this checkout's own links, including links left dangling by the directory move:
 
@@ -79,7 +79,7 @@ Reload the harness after installation. Native entry points are `/skill:mako` in 
 
 ### Automatic updates with systemd
 
-The user timer checks `origin/main` hourly. It updates the checkout behind `~/.agents/skills/reese` only when that checkout is clean and strictly behind. Then it runs `link-skills.sh --apply` to refresh Claude copies and Antigravity links. Ahead or divergent history, local changes, untracked files, modified Claude copies, and replaced installation links prevent updates. An unused empty jj working commit counts as its parent. Descriptions, bookmarks, descendants, merges, and shared working commits prevent automatic rebases.
+The user timer checks `origin/main` hourly. It updates the checkout behind `~/.agents/skills/reese` only when that checkout is clean and strictly behind. Then it runs `link-skills.sh --apply` to refresh the Claude and Antigravity copies. Ahead or divergent history, local changes, untracked files, modified Claude or Antigravity copies, and replaced installation links prevent updates. An unused empty jj working commit counts as its parent. Descriptions, bookmarks, descendants, merges, and shared working commits prevent automatic rebases.
 
 Install the timer from the checkout that owns the installed bundle:
 
