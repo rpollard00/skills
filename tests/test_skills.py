@@ -539,16 +539,64 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaisesRegex(InstallError, "another harness"):
             plan(self.repo, self.home, root, False, claude, [root])
 
-    def test_antigravity_gets_per_skill_links_and_rerun_picks_up_new_skills(self):
+    def test_antigravity_gets_real_copies_and_rerun_is_a_noop(self):
         roots = self.antigravity_profiles()
+        hidden = make_skill(self.repo / "skills", "hidden", hidden=True)
+        (hidden / "agents").mkdir()
+        (hidden / "agents/openai.yaml").write_text("policy:\n  allow_implicit_invocation: false\n")
         apply(*plan(self.repo, self.home, self.dest, False, None, roots))
         for root in roots:
-            self.assertEqual((root / "sample").readlink(), self.source)
-        self.assertEqual(plan(self.repo, self.home, self.dest, False, None, roots)[3], [])
+            for name in ("sample", "hidden"):
+                self.assertFalse((root / name).is_symlink())
+                self.assertTrue((root / name / "SKILL.md").is_file())
+            self.assertNotIn("disable-model-invocation", frontmatter(root / "hidden/SKILL.md"))
+            self.assertTrue(frontmatter(hidden / "SKILL.md")["disable-model-invocation"])
+        manifest = roots[0] / ".reese-skills.json"
+        before = manifest.stat().st_mtime_ns
+        apply(*plan(self.repo, self.home, self.dest, False, None, roots))
+        self.assertEqual(manifest.stat().st_mtime_ns, before)
+
+    def test_antigravity_copies_refresh_add_and_prune(self):
+        root = self.antigravity_profiles()[0]
+        apply(*plan(self.repo, self.home, self.dest, False, None, [root]))
+        with (self.source / "SKILL.md").open("a") as entry:
+            entry.write("Updated instructions.\n")
         added = make_skill(self.repo / "skills", "added")
-        apply(*plan(self.repo, self.home, self.dest, False, None, roots))
-        for root in roots:
-            self.assertEqual((root / "added").readlink(), added)
+        apply(*plan(self.repo, self.home, self.dest, False, None, [root]))
+        self.assertIn("Updated instructions.", (root / "sample/SKILL.md").read_text())
+        self.assertTrue((root / "added/SKILL.md").is_file())
+        shutil.rmtree(added)
+        apply(*plan(self.repo, self.home, self.dest, False, None, [root]))
+        self.assertFalse(os.path.lexists(root / "added"))
+        self.assertEqual(set(json.loads((root / ".reese-skills.json").read_text())["skills"]), {"sample"})
+
+    def test_antigravity_replaces_links_to_this_checkout_with_copies(self):
+        root = self.antigravity_profiles()[0]
+        root.mkdir()
+        (root / "sample").symlink_to(self.source)
+        apply(*plan(self.repo, self.home, self.dest, False, None, [root]))
+        self.assertFalse((root / "sample").is_symlink())
+        self.assertTrue((root / "sample/SKILL.md").is_file())
+        self.assertTrue((self.source / "SKILL.md").is_file())
+
+    def test_antigravity_refuses_modified_copy_and_changes_after_preflight(self):
+        root = self.antigravity_profiles()[0]
+        apply(*plan(self.repo, self.home, self.dest, False, None, [root]))
+        args = plan(self.repo, self.home, self.dest, False, None, [root])
+        installed = root / "sample/SKILL.md"
+        installed.write_text("User changes\n")
+        with self.assertRaises(InstallError):
+            apply(*args)
+        with self.assertRaisesRegex(InstallError, "local changes"):
+            plan(self.repo, self.home, self.dest, False, None, [root])
+        self.assertEqual(installed.read_text(), "User changes\n")
+
+    def test_antigravity_foreign_manifest_is_refused(self):
+        root = self.antigravity_profiles()[0]
+        root.mkdir()
+        (root / ".reese-skills.json").write_text(json.dumps({"source": "/elsewhere", "skills": {}}))
+        with self.assertRaisesRegex(InstallError, "another owner"):
+            plan(self.repo, self.home, self.dest, False, None, [root])
 
     def test_antigravity_foreign_entries_block_before_mutation(self):
         root = self.antigravity_profiles()[0]
@@ -569,7 +617,9 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(any(root.exists() for root in roots))
         subprocess.run(command, env=env, check=True, capture_output=True, timeout=15)
         for root in roots:
-            self.assertEqual((root / "mako").resolve(), REPO / "skills/mako")
+            self.assertFalse((root / "mako").is_symlink())
+            self.assertTrue(frontmatter(root / "mako/SKILL.md")["disable-model-invocation"])
+            self.assertNotIn("disable-model-invocation", frontmatter(root / "how/SKILL.md"))
 
     def test_cli_preview_does_not_create_destination(self):
         result = subprocess.run(
