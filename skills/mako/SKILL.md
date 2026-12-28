@@ -89,6 +89,7 @@ Read a dependency before the action it governs. Reuse instructions already prese
 - Contested design before delivery: `interrogate`
 - Read or edit TypeScript: `typescript-best-practices`
 - Read or edit C#, .NET, or Blazor, or configure .NET guardrails: `csharp-best-practices`
+- Read or edit Blood code, packages, or compiler files: `blood`
 - Produce prose: Existing `writing` guidance
 - Before a code-change commit: Run `deslop` within the task's scope
 - Before code review: Run `no-comments`, which spawns Comment Sicko

@@ -1,12 +1,12 @@
 # Skills
 
-The collection contains 60 skills. Each skill lives directly in `skills/<name>/`. Its references, scripts, metadata, and upstream notices stay beside it. Instructions refer to other skills by exact name. The shared [lookup rule](mako/references/execution.md#resolve-dependencies) uses harness discovery with a sibling-path fallback. Links below are navigation for readers.
+The collection contains 61 skills. Each skill lives directly in `skills/<name>/`. Its references, scripts, metadata, and upstream notices stay beside it. Instructions refer to other skills by exact name. The shared [lookup rule](mako/references/execution.md#resolve-dependencies) uses harness discovery with a sibling-path fallback. Links below are navigation for readers.
 
 [Mako](mako/SKILL.md) routes engineering tasks. Invoke it with a task; it stays active in that conversation until you opt out. Reusable skills also work independently.
 
 ## Discovery and ownership
 
-`codebase-design`, `grilling`, `setup-skills-sync`, `writing`, `simple-technical-english`, and `unslop` support model-invoked discovery. The other skills are explicit-only or deliberately loaded dependencies.
+`blood`, `codebase-design`, `grilling`, `setup-skills-sync`, `writing`, `simple-technical-english`, and `unslop` support model-invoked discovery. The other skills are explicit-only or deliberately loaded dependencies.
 
 Mako owns 19 [playbooks](mako/playbooks/). Bug fixing has one reusable skill, not a second playbook. `grill-me` includes documented grilling without a separate alias.
 
@@ -23,6 +23,7 @@ The 23 principle skills remain independent. Select them through [the trigger ind
 - [architect](architect/SKILL.md)
 - [arena](arena/SKILL.md)
 - [blast-radius](blast-radius/SKILL.md)
+- [blood](blood/SKILL.md)
 - [bro](bro/SKILL.md)
 - [bug-fix](bug-fix/SKILL.md)
 - [codebase-design](codebase-design/SKILL.md)

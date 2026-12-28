@@ -23,6 +23,10 @@
     "cursor-recall": {
       "repository": "https://github.com/cursor/plugins",
       "revision": "ce649c03ac3b75b6ae80cbd15b7e2c536caedb5a"
+    },
+    "anomaly-blood": {
+      "repository": "https://github.com/anomalyco/blood",
+      "revision": "42aa6c61e74f9584e6a5bc9c49c3320597d042a6"
     }
   },
   "files": [
@@ -1004,6 +1008,138 @@
       "destination": "skills/recall/LICENSE",
       "sha256": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
       "upstream": "cursor-recall"
+    },
+    {
+      "source": "skills/blood/SKILL.md",
+      "destination": "skills/blood/SKILL.md",
+      "sha256": "11a158f170fbe8376f4398def91613e96d79ebe8c34f76cb980bbbb0b7519e09",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/byte_keys.blood",
+      "destination": "skills/blood/examples/byte_keys.blood",
+      "sha256": "d37bc19c750383b12bb84c319c527199b833420cf79911fc8646c62d0212509f",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/bytes.blood",
+      "destination": "skills/blood/examples/bytes.blood",
+      "sha256": "1b1b31690849542be8325bb34587bc8d28b7e7cbac3d0945fdee7b996248fe58",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/cli/main.blood",
+      "destination": "skills/blood/examples/cli/main.blood",
+      "sha256": "6de76cd74b5a465c5e0bf69bfc3aaec79ba85543401fe644cc9cb329c2e12931",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/concurrency.blood",
+      "destination": "skills/blood/examples/concurrency.blood",
+      "sha256": "0939ac1f90878240cec8872453dc85e2c1fa706062e9fde2a5e9e492bca3600c",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/defer.blood",
+      "destination": "skills/blood/examples/defer.blood",
+      "sha256": "2f304ae7e3c474d084571baae028adaf1b44657e32f6b9f0817057f2dd1164ab",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/filter.blood",
+      "destination": "skills/blood/examples/filter.blood",
+      "sha256": "e91d751d27d41bd01189395b564d3cf1c000871771c13c5bd10bb1c5e6113224",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/hello.blood",
+      "destination": "skills/blood/examples/hello.blood",
+      "sha256": "90952b3bd9a04af11e374e0821c904e8120da63d1ec1a9161668d7f3afc08e9e",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/idioms.blood",
+      "destination": "skills/blood/examples/idioms.blood",
+      "sha256": "83d4d94fba15ae894064b159f8bf9668a23bd686ee1166108cfdb08ac11d9fa4",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/ints.blood",
+      "destination": "skills/blood/examples/ints.blood",
+      "sha256": "02ba76faa045520e70e74d277d756354994b21f07ca822d2cf5aef5e1738a3ac",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/io.blood",
+      "destination": "skills/blood/examples/io.blood",
+      "sha256": "ee6589c606ec32c805037ae9e86222a25c7c3328c663ae86499542b0fb97b0fd",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/kqueue_server.blood",
+      "destination": "skills/blood/examples/kqueue_server.blood",
+      "sha256": "1f0b27ae76846c9ca9e1a2ef968a81b31d33053b5653190cc2fe5046689bfe71",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/memfs.blood",
+      "destination": "skills/blood/examples/memfs.blood",
+      "sha256": "0323cb15b05c0cd3c98f33d6a6766aac52c0ba7f5b076c4cb1cf6ae7644a5898",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/par_bytes_tests.blood",
+      "destination": "skills/blood/examples/par_bytes_tests.blood",
+      "sha256": "edcda6d27812125d3d7bc162f665910379e11fd872c05f06eedc3f9f1c8d6801",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/smoke.blood",
+      "destination": "skills/blood/examples/smoke.blood",
+      "sha256": "7246ffe3daa63e020d827827c035e5bdb7f1e6ebaefef27a682672a1debec645",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/top3.blood",
+      "destination": "skills/blood/examples/top3.blood",
+      "sha256": "cfcd2659931183210cd7108551dbb5fd0401a58e0033c95fbbc96af285cf95cf",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/examples/tour.blood",
+      "destination": "skills/blood/examples/tour.blood",
+      "sha256": "783551c54cb3a654bb9f3676d390d22029d197c4a5be50fb5f6694a33da759db",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/references/errors.md",
+      "destination": "skills/blood/references/errors.md",
+      "sha256": "c87b701de064ff22f155553d418bf466aa00811388f719aec5a0f033f01b3767",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/references/language.md",
+      "destination": "skills/blood/references/language.md",
+      "sha256": "d7eb5cb4fd80031d1f07ae269b27ae1900439d99e81c1c78e59bd3598ebb1a40",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/references/packages.md",
+      "destination": "skills/blood/references/packages.md",
+      "sha256": "ec7bc93da3c145d8450fc9131dfb3947458e1c8090b536eda66d7617c5144123",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/blood/references/traps.md",
+      "destination": "skills/blood/references/traps.md",
+      "sha256": "41aa2eb100a25fb706f5581cd8900b8fdc80734b52ce8c53e96295677a85273a",
+      "upstream": "anomaly-blood"
+    },
+    {
+      "source": "LICENSE",
+      "destination": "skills/blood/LICENSE",
+      "sha256": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+      "upstream": "anomaly-blood"
     }
   ]
 }

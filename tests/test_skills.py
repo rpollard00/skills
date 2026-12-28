@@ -117,7 +117,7 @@ class ValidationTests(unittest.TestCase):
     def test_ui_design_extraction_wiring(self):
         root = REPO / "skills"
         skills = {p.parent.name: p for p in root.glob("*/SKILL.md")}
-        self.assertEqual(len(skills), 60)
+        self.assertEqual(len(skills), 61)
         shared = skills["ui-design"]
         for caller in (skills["mako"], root / "mako/playbooks/feature.md", skills["refine-ui"]):
             with self.subTest(caller=caller):
@@ -171,6 +171,22 @@ class ValidationTests(unittest.TestCase):
             (root / "csharp-best-practices/references/guardrails.md").resolve(),
             {p.resolve() for p in local_links(mechanisms)},
         )
+
+    def test_blood_wiring_and_model_invocation(self):
+        root = REPO / "skills"
+        skills = {p.parent.name: p for p in root.glob("*/SKILL.md")}
+        skill = skills["blood"]
+        metadata = frontmatter(skill)
+        self.assertFalse(metadata.get("disable-model-invocation", False))
+        self.assertNotIn("opencode/autoinvoke", metadata.get("metadata", {}))
+        self.assertFalse((root / "blood/agents/openai.yaml").exists())
+        self.assertTrue((root / "blood/LICENSE").is_file())
+        links = {p.resolve() for p in local_links(skill)}
+        for name in ("language.md", "packages.md", "traps.md"):
+            self.assertIn((root / f"blood/references/{name}").resolve(), links)
+        self.assertTrue((root / "blood/references/errors.md").is_file())
+        self.assertTrue((root / "blood/examples/hello.blood").is_file())
+        self.assertIn(skill, named_skill_dependencies(skills["mako"], skills))
 
     def test_named_dependencies_use_inventory_and_ignore_fenced_examples(self):
         with tempfile.TemporaryDirectory() as temp:

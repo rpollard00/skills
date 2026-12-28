@@ -11,6 +11,9 @@
 - [mattpocock/skills](https://github.com/mattpocock/skills/tree/c55ee46073ed923f86ce59a5eb3b6d895095d1b7)
   - Revision: `c55ee46073ed923f86ce59a5eb3b6d895095d1b7`
   - License: MIT, copyright 2026 Matt Pocock
+- [anomalyco/blood](https://github.com/anomalyco/blood/tree/42aa6c61e74f9584e6a5bc9c49c3320597d042a6/skills/blood), `skills/blood/`
+  - Revision: `42aa6c61e74f9584e6a5bc9c49c3320597d042a6`
+  - License: MIT, copyright 2026 Anomaly
 
 The repository's [MIT License](../LICENSE) covers Reese Pollard's original contributions and adaptations. [Third-party notices](../THIRD_PARTY_NOTICES.md) collects the full upstream copyright and license notices.
 
@@ -142,3 +145,11 @@ This local adaptation revises `improve-codebase-architecture` while retaining th
 - Decouple `improve-codebase-architecture` from `domain-modeling` and ADR or glossary authoring, treating existing `docs/adr/` files as historical clues for `why` to verify against current code and git history. Make `domain-modeling` explicit-only across frontmatter, OpenCode metadata, and Codex policy while retaining its upstream Matt Pocock license and `grill-me` composition.
 - Broaden `improve-codebase-architecture` discovery to find missing foundational subsystems and macro topology breaks alongside local module smells. Add `balanced`, `foundational`, and `local` altitude modes plus Pass 0 runtime and topology hotspots (infrastructure gaps, entry points, dual-write suspects, fire-and-forget hotspots, and ceremony repetition). Add Lenses 5 and 6 in `references/smell-lenses.md` and the Foundational subsystem contract in `references/evidence-dossier.md`. Retain the upstream manifest pin and Matt Pocock MIT license notice in `skills/improve-codebase-architecture/LICENSE`.
 - Add `csharp-best-practices` as an original local explicit-only skill (covered by the repository MIT license) with C#, .NET, Razor, and Blazor patterns (`references/patterns.md`) and a build-time mechanical guardrails guide (`references/guardrails.md`). Tighten `principle-encode-lessons-in-structure/references/mechanisms.md` and `improve-codebase-architecture/references/evidence-dossier.md` to forbid CI-only pipeline steps when local builds, analyzers, linters, or tests can enforce a structural rule.
+
+## December 28 Blood language skill
+
+Import the upstream `blood` skill, its four reference documents, and its example programs from [anomalyco/blood at `42aa6c61`](https://github.com/anomalyco/blood/tree/42aa6c61e74f9584e6a5bc9c49c3320597d042a6/skills/blood). Retain the upstream Anomaly MIT license notice in `skills/blood/LICENSE` and record original upstream file hashes in `docs/upstream-imports.json`.
+
+- Keep `blood` model-invocable across all harnesses without `disable-model-invocation`, `opencode/autoinvoke: "false"`, or `agents/openai.yaml`.
+- Convert prose Markdown tables in `SKILL.md` and `references/*.md` to lists per repository formatting rules. Keep "Not" contrasts explicit in `SKILL.md`, keep the CLI command prefix lead-in, and unescape leftover pipe characters inside backticks.
+- Wire `blood` into Mako's phase triggers for Blood code, packages, and compiler files.

@@ -521,10 +521,11 @@ class CatalogLoadingTests(unittest.TestCase):
             if ".artifacts" not in p.parts
         )
         self.assertEqual(sorted(catalog.skills), expected_dirs)
-        self.assertGreaterEqual(len(catalog.skills), 60)
+        self.assertGreaterEqual(len(catalog.skills), 61)
         self.assertEqual(
             catalog.model_invocable_names,
             (
+                "blood",
                 "codebase-design",
                 "grilling",
                 "setup-skills-sync",
