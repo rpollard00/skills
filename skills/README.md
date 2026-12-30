@@ -1,6 +1,6 @@
 # Skills
 
-The collection contains 61 skills. Each skill lives directly in `skills/<name>/`. Its references, scripts, metadata, and upstream notices stay beside it. Instructions refer to other skills by exact name. The shared [lookup rule](mako/references/execution.md#resolve-dependencies) uses harness discovery with a sibling-path fallback. Links below are navigation for readers.
+The collection contains 62 skills. Each skill lives directly in `skills/<name>/`. Its references, scripts, metadata, and upstream notices stay beside it. Instructions refer to other skills by exact name. The shared [lookup rule](mako/references/execution.md#resolve-dependencies) uses harness discovery with a sibling-path fallback. Links below are navigation for readers.
 
 [Mako](mako/SKILL.md) routes engineering tasks. Invoke it with a task; it stays active in that conversation until you opt out. Reusable skills also work independently.
 
@@ -24,6 +24,7 @@ The 23 principle skills remain independent. Select them through [the trigger ind
 - [arena](arena/SKILL.md)
 - [blast-radius](blast-radius/SKILL.md)
 - [blood](blood/SKILL.md)
+- [bloodshot](bloodshot/SKILL.md)
 - [bro](bro/SKILL.md)
 - [bug-fix](bug-fix/SKILL.md)
 - [codebase-design](codebase-design/SKILL.md)

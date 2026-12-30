@@ -27,6 +27,10 @@
     "anomaly-blood": {
       "repository": "https://github.com/anomalyco/blood",
       "revision": "42aa6c61e74f9584e6a5bc9c49c3320597d042a6"
+    },
+    "anomaly-bloodshot": {
+      "repository": "https://github.com/anomalyco/bloodshot",
+      "revision": "49a19046cfadd337fe9e77f89d3808b333a1d7a6"
     }
   },
   "files": [
@@ -1140,6 +1144,156 @@
       "destination": "skills/blood/LICENSE",
       "sha256": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
       "upstream": "anomaly-blood"
+    },
+    {
+      "source": "skills/bloodshot/SKILL.md",
+      "destination": "skills/bloodshot/SKILL.md",
+      "sha256": "67e54521b9f799245172ffee157a8b199ead8e0748c445323da71980d589e606",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/examples/celadon.blood",
+      "destination": "skills/bloodshot/examples/celadon.blood",
+      "sha256": "2fb67083589b1f540cb53c0cbd457850d5aca92873252518ca024e176f4489f8",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/examples/copper_relay.blood",
+      "destination": "skills/bloodshot/examples/copper_relay.blood",
+      "sha256": "d07c4655d79f795eaf09cbb8dd7dfa982ac1f3ebabccb92085f1507bfdef200a",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/examples/fur_detail.blood",
+      "destination": "skills/bloodshot/examples/fur_detail.blood",
+      "sha256": "0f4db35ee22c1775f1fb343361c03c10f70911e2eb59a76204c5600c68fc7e71",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/acting.md",
+      "destination": "skills/bloodshot/references/acting.md",
+      "sha256": "b5410d0e83f0cd5da961cd40e00635c5b7737d72419db4ddb38dab56ffa14f8d",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/camera.md",
+      "destination": "skills/bloodshot/references/camera.md",
+      "sha256": "1d3039ee6290c629b467ecfd0cb871119d7e7a6d52f1a64e17b37e43f86012bd",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/direction.md",
+      "destination": "skills/bloodshot/references/direction.md",
+      "sha256": "9086c4b160f72ef9ed81921332f7725733047edfd10d083f282e546af9837aba",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/engine.md",
+      "destination": "skills/bloodshot/references/engine.md",
+      "sha256": "8bbbfaa0107c444153fb22afc7889934a89a2d11282688ad1c954b9a5da601f7",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/first-film.md",
+      "destination": "skills/bloodshot/references/first-film.md",
+      "sha256": "457665996db65f1dc955224e9a6ad72f1d216fb4af109ee850a2f650b740a635",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/footage.md",
+      "destination": "skills/bloodshot/references/footage.md",
+      "sha256": "bc3a2c4887c9b5d39361ee37dc2752836101d310b0153a9810e9a5a09ec2e11f",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/geometry.md",
+      "destination": "skills/bloodshot/references/geometry.md",
+      "sha256": "46877f22ec9708758086c16f1805a565a9de741357f254afbe483beb961efbac",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/grade.md",
+      "destination": "skills/bloodshot/references/grade.md",
+      "sha256": "80c95688baecac24836e841d862b9c58b2ce708997b1726f91dd9332198538d6",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/graphics.md",
+      "destination": "skills/bloodshot/references/graphics.md",
+      "sha256": "f0de5f92de9675203911d6e37e5f5e27038d846e4c34f5289c124c343a4ac064",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/iteration.md",
+      "destination": "skills/bloodshot/references/iteration.md",
+      "sha256": "1b6a60fd2230906da5ed52545e322fa040fb5dd533679f1e8b115c02471a1cec",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/lighting.md",
+      "destination": "skills/bloodshot/references/lighting.md",
+      "sha256": "1a4c690c4895072514a87ac079ed0e903fb85f7106908be0b14393a62ef32287",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/liquid.md",
+      "destination": "skills/bloodshot/references/liquid.md",
+      "sha256": "962acf0ab749df03083a362de454afd692cdff6ac54689301d1a31a652c64dd9",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/materials.md",
+      "destination": "skills/bloodshot/references/materials.md",
+      "sha256": "dfad2cf65fdc32b45505dd5f8c123afeae1168a15094a75239458010473c18ac",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/qa.md",
+      "destination": "skills/bloodshot/references/qa.md",
+      "sha256": "de01e4511312db6c00e753f8af9eb11b982b4d8d13beef78c5d4bedd097c9a95",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/rendering.md",
+      "destination": "skills/bloodshot/references/rendering.md",
+      "sha256": "bf38016023edf2634d8f8a36b447a34f9dd37e6c7d2d71f0a30a4c82b255d4eb",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/sim-limits.md",
+      "destination": "skills/bloodshot/references/sim-limits.md",
+      "sha256": "364afa5f731ad316bf64880695dfabf47f0cd93a0ae1bd165a1614643160d79c",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/simulation.md",
+      "destination": "skills/bloodshot/references/simulation.md",
+      "sha256": "068dab5504091bacdb00bc3a82c17601fb562bff37961ebf455b9117ad12dd05",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/sound.md",
+      "destination": "skills/bloodshot/references/sound.md",
+      "sha256": "cdde5205f632a89fa5cd1d3b3877abde2d638c5a69077437e05f83fdeae45169",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/references/type-effects.md",
+      "destination": "skills/bloodshot/references/type-effects.md",
+      "sha256": "b98598974f24b09be1a78b421a9bd48ebaf299247f00eefbecfa6169b096ba10",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "skills/bloodshot/scripts/shot",
+      "destination": "skills/bloodshot/scripts/shot",
+      "sha256": "d710070d4d78f89e21c76f227eb2b700868630d7ae217b7eb179a4cabaf64310",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "LICENSE",
+      "destination": "skills/bloodshot/LICENSE",
+      "sha256": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+      "upstream": "anomaly-bloodshot"
     }
   ]
 }

@@ -94,7 +94,8 @@ class ValidationTests(unittest.TestCase):
             seen.add(path)
             pending.extend(local_links(path))
             pending.extend(named_skill_dependencies(path, skills))
-        selected = set(root.glob("*/SKILL.md")) - {skills["jj"]}
+        # jj and bloodshot are user-invoked only: Mako must not reach them.
+        selected = set(root.glob("*/SKILL.md")) - {skills["jj"], skills["bloodshot"]}
         self.assertEqual({p.resolve() for p in selected} - seen, set())
         self.assertEqual(len(list(root.glob("principle-*/SKILL.md"))), 23)
 
@@ -117,7 +118,7 @@ class ValidationTests(unittest.TestCase):
     def test_ui_design_extraction_wiring(self):
         root = REPO / "skills"
         skills = {p.parent.name: p for p in root.glob("*/SKILL.md")}
-        self.assertEqual(len(skills), 61)
+        self.assertEqual(len(skills), 62)
         shared = skills["ui-design"]
         for caller in (skills["mako"], root / "mako/playbooks/feature.md", skills["refine-ui"]):
             with self.subTest(caller=caller):
@@ -187,6 +188,19 @@ class ValidationTests(unittest.TestCase):
         self.assertTrue((root / "blood/references/errors.md").is_file())
         self.assertTrue((root / "blood/examples/hello.blood").is_file())
         self.assertIn(skill, named_skill_dependencies(skills["mako"], skills))
+
+    def test_bloodshot_is_explicit_only(self):
+        root = REPO / "skills"
+        skills = {p.parent.name: p for p in root.glob("*/SKILL.md")}
+        skill = skills["bloodshot"]
+        metadata = frontmatter(skill)
+        self.assertTrue(metadata.get("disable-model-invocation", False))
+        self.assertEqual(metadata.get("metadata", {}).get("opencode/autoinvoke"), "false")
+        self.assertIn("allow_implicit_invocation: false", (root / "bloodshot/agents/openai.yaml").read_text())
+        self.assertTrue((root / "bloodshot/LICENSE").is_file())
+        self.assertTrue((root / "bloodshot/references/first-film.md").is_file())
+        self.assertTrue((root / "bloodshot/examples/copper_relay.blood").is_file())
+        self.assertNotIn(skill, named_skill_dependencies(skills["mako"], skills))
 
     def test_named_dependencies_use_inventory_and_ignore_fenced_examples(self):
         with tempfile.TemporaryDirectory() as temp:

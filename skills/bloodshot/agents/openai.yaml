@@ -1,0 +1,5 @@
+interface:
+  display_name: "Bloodshot"
+  short_description: "Write, render and check Bloodshot films in Blood"
+policy:
+  allow_implicit_invocation: false

@@ -14,6 +14,9 @@
 - [anomalyco/blood](https://github.com/anomalyco/blood/tree/42aa6c61e74f9584e6a5bc9c49c3320597d042a6/skills/blood), `skills/blood/`
   - Revision: `42aa6c61e74f9584e6a5bc9c49c3320597d042a6`
   - License: MIT, copyright 2026 Anomaly
+- [anomalyco/bloodshot](https://github.com/anomalyco/bloodshot/tree/49a19046cfadd337fe9e77f89d3808b333a1d7a6/skills/bloodshot), `skills/bloodshot/`
+  - Revision: `49a19046cfadd337fe9e77f89d3808b333a1d7a6`
+  - License: MIT, copyright 2026 Anomaly
 
 The repository's [MIT License](../LICENSE) covers Reese Pollard's original contributions and adaptations. [Third-party notices](../THIRD_PARTY_NOTICES.md) collects the full upstream copyright and license notices.
 
@@ -153,3 +156,12 @@ Import the upstream `blood` skill, its four reference documents, and its example
 - Keep `blood` model-invocable across all harnesses without `disable-model-invocation`, `opencode/autoinvoke: "false"`, or `agents/openai.yaml`.
 - Convert prose Markdown tables in `SKILL.md` and `references/*.md` to lists per repository formatting rules. Keep "Not" contrasts explicit in `SKILL.md`, keep the CLI command prefix lead-in, and unescape leftover pipe characters inside backticks.
 - Wire `blood` into Mako's phase triggers for Blood code, packages, and compiler files.
+
+## December 30 Bloodshot skill
+
+Import the upstream `bloodshot` skill, its reference documents, example films, and `scripts/shot` wrapper from [anomalyco/bloodshot at `49a19046`](https://github.com/anomalyco/bloodshot/tree/49a19046cfadd337fe9e77f89d3808b333a1d7a6/skills/bloodshot). Retain the upstream Anomaly MIT license notice in `skills/bloodshot/LICENSE` and record original upstream file hashes in `docs/upstream-imports.json`.
+
+- Keep `bloodshot` explicit-only across all harnesses: `disable-model-invocation: true`, `opencode/autoinvoke: "false"`, and `agents/openai.yaml` with `allow_implicit_invocation: false`. Its description requires an explicit user invocation and must not trigger on general film, video, or 3D work.
+- Rewrite links into the bloodshot repository (`../../`, `../../../`) to pinned GitHub URLs at `49a19046`, since the skill no longer sits inside that repository. Keep intra-skill links (`references/`, `examples/`, `scripts/`, `../SKILL.md`) local.
+- Convert prose Markdown tables to lists per repository formatting rules.
+- Do not wire `bloodshot` into Mako routing; it loads only on explicit user invocation. `scripts/shot` still assumes a bloodshot repository checkout (its `ROOT` resolves three levels above the script).
