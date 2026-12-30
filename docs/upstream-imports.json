@@ -1294,6 +1294,30 @@
       "destination": "skills/bloodshot/LICENSE",
       "sha256": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
       "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "tools/shot/main.blood",
+      "destination": "skills/bloodshot/tools/shot/main.blood",
+      "sha256": "72ec8a48be77f40ac563ba85772b2331a78022ba787c1212da82c7cdd23e0b98",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "tools/shot/package.blood",
+      "destination": "skills/bloodshot/tools/shot/package.blood",
+      "sha256": "3d13e6f6627ef1574fefb0a8ff049687a2e29b79f94eabc9d70473014f1e0af4",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "tools/shot/shot_tests.blood",
+      "destination": "skills/bloodshot/tools/shot/shot_tests.blood",
+      "sha256": "ae6a05bab25a3c6b1041747701a24def02cc29aa4d372a19340ad6ad81424f20",
+      "upstream": "anomaly-bloodshot"
+    },
+    {
+      "source": "tools/shot/workspace.blood",
+      "destination": "skills/bloodshot/tools/shot/workspace.blood",
+      "sha256": "20caf6576383b24f9f5b5d3e1fbecaec54ff1b93aaaa705ebcad92a9f6546c28",
+      "upstream": "anomaly-bloodshot"
     }
   ]
 }

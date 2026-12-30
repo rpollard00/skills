@@ -1,24 +1,63 @@
 #!/usr/bin/env bash
-# Standalone wrapper for the pure-Blood shot calculator (`tools/shot`).
-# Rebuilds `target/bloodshot-shot` only when missing or older than `tools/shot/*.blood`.
-# Needs no `pkg/`, film build, or GPU.
+# Self-contained wrapper for the pure-Blood shot calculator vendored in
+# `../tools/shot` (std-only; needs no bloodshot checkout, `pkg/`, film
+# build, or GPU). Rebuilds the cached binary only when missing or older
+# than the vendored sources. Cache lives outside the skill tree so syncing
+# the skill never ships build output.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+SRC_DIR="$SKILL_DIR/tools/shot"
 case "${OSTYPE:-$(uname -s 2>/dev/null || echo unknown)}" in
   msys*|cygwin*|win32|MINGW*|MSYS*|CYGWIN*) BIN_SUFFIX=".exe" ;;
   *) BIN_SUFFIX="" ;;
 esac
 
-# shellcheck source=scripts/resolve-blood.sh
-source "$ROOT/scripts/resolve-blood.sh"
+CACHE_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/bloodshot"
+BIN="$CACHE_DIR/bloodshot-shot$BIN_SUFFIX"
 
-BIN="$ROOT/target/bloodshot-shot$BIN_SUFFIX"
+# Resolve the Blood compiler: explicit BLOOD_BIN wins, then the pinned
+# 0.0.23, then a user-installed `blood`, then PATH.
+resolve_blood() {
+  if [[ -n "${BLOOD_BIN:-}" && -x "${BLOOD_BIN}" ]]; then
+    printf '%s' "$BLOOD_BIN"; return 0
+  fi
+  local candidate
+  for candidate in \
+    "$(command -v blood-0.0.23 2>/dev/null || true)" \
+    "${HOME:-}/.blood/bin/blood${BIN_SUFFIX}" \
+    "${HOME:-}/.blood/toolchains/"*/"blood${BIN_SUFFIX}" \
+    "$(command -v blood 2>/dev/null || true)" \
+    "${HOME:-}/.local/opt/blood-0.0.23/blood${BIN_SUFFIX}" \
+    "${HOME:-}/.local/blood-0.0.23/blood${BIN_SUFFIX}" \
+    "${HOME:-}/.local/bin/blood-0.0.23${BIN_SUFFIX}"; do
+    [[ -n "$candidate" && -x "$candidate" ]] && { printf '%s' "$candidate"; return 0; }
+  done
+  return 1
+}
+
+if ! BLOOD="$(resolve_blood)"; then
+  echo "shot: no Blood compiler found. Install Blood 0.0.23 (see the bloodshot setup docs) or set BLOOD_BIN to a blood executable." >&2
+  exit 1
+fi
+
+# Point at the std-store beside the compiler when the caller did not set one.
+if [[ -z "${BLOOD_STD_STORE:-}" ]]; then
+  blood_dir="${BLOOD%/*}"
+  for store in "$blood_dir/std-store" "$blood_dir/../share/blood/std-store"; do
+    if [[ -d "$store" ]]; then
+      BLOOD_STD_STORE="$(cd "$store" && pwd)"
+      export BLOOD_STD_STORE
+      break
+    fi
+  done
+fi
+
 need_build=0
 if [[ ! -x "$BIN" ]]; then
   need_build=1
 else
-  for f in "$ROOT"/tools/shot/*.blood; do
+  for f in "$SRC_DIR"/*.blood; do
     if [[ "$f" -nt "$BIN" ]]; then
       need_build=1
       break
@@ -27,11 +66,11 @@ else
 fi
 
 if [[ $need_build -eq 1 ]]; then
-  mkdir -p "$ROOT/target"
-  stage="$(mktemp -d "$ROOT/target/.shot-build.XXXXXX")"
+  mkdir -p "$CACHE_DIR"
+  stage="$(mktemp -d "$CACHE_DIR/.shot-build.XXXXXX")"
   trap 'rm -rf "$stage"' EXIT
   (
-    cd "$ROOT/tools/shot"
+    cd "$SRC_DIR"
     unset BLOOD_DB
     "$BLOOD" build shot.main -o "$stage/bloodshot-shot" >&2
   )
